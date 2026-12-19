@@ -677,11 +677,114 @@
 
     .tab-bar {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
       background: rgba(0, 0, 0, 0.18);
       padding: 5px;
       border-radius: 15px;
+    }
+
+    /* Мини-игра «Поймай в круге» */
+    .mg-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .mg-chars {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+    }
+    .mg-char-btn {
+      width: 42px;
+      height: 42px;
+      padding: 2px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-size: 16px;
+    }
+    .mg-char-btn.active {
+      border-color: var(--accent);
+      background: rgba(255, 209, 102, 0.2);
+      box-shadow: 0 0 10px rgba(255, 209, 102, 0.35);
+    }
+    .mg-char-btn.locked {
+      opacity: 0.45;
+      filter: grayscale(1);
+    }
+    .mg-hud {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+    .mg-ring-box {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .mg-ring-box.miss-shake {
+      animation: coinShake 0.32s ease;
+    }
+    .mg-ring-svg {
+      width: 210px;
+      height: 210px;
+      display: block;
+    }
+    .mg-runner {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .mg-center-msg {
+      position: absolute;
+      text-align: center;
+      pointer-events: none;
+      font-weight: 900;
+      font-size: 15px;
+      color: var(--text-main);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+    .mg-catch-btn {
+      width: 100%;
+      max-width: 240px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      background: linear-gradient(90deg, #06d6a0, #22d3ee);
+      color: #072026;
+      touch-action: manipulation;
+      box-shadow: 0 8px 20px rgba(6, 214, 160, 0.3);
     }
 
     body[data-theme="cozy"] .tab-bar {
@@ -1198,6 +1301,7 @@
         <button type="button" class="tab-btn" data-tab="wardrobe"><span>🎒</span>Гардероб</button>
         <button type="button" class="tab-btn" data-tab="shop"><span>🛍</span>Магазин</button>
         <button type="button" class="tab-btn" data-tab="upgrade"><span>⬆</span>Апгрейд</button>
+        <button type="button" class="tab-btn" data-tab="game"><span>🎮</span>Игра</button>
         <button type="button" class="tab-btn" data-tab="share"><span>💌</span>Текст</button>
       </nav>
 
@@ -2807,6 +2911,11 @@
         return;
       }
 
+      if (activeTab === 'game') {
+        renderMiniGame();
+        return;
+      }
+
       // Вкладка "Текст и ссылка"
       const tplLbl = document.createElement('div');
       tplLbl.className = 'section-label';
@@ -3025,8 +3134,243 @@
       tabContent.appendChild(linkBox);
     }
 
+    // Мини-игра «Поймай в круге» (сбалансированная версия)
+    const mg = {
+      rafId: null,
+      running: false,
+      angle: 0,
+      speed: 175,
+      baseSpeed: 175,
+      maxSpeed: 380,
+      greenSize: 42,
+      goldSize: 12,
+      zoneStart: 40,
+      combo: 0,
+      lastTs: 0,
+      lastClickTs: 0,
+      cooldownMs: 300,
+      selectedChar: state.ownedChars.includes(state.charType) ? state.charType : 'taksa'
+    };
+
+    function stopMiniGame() {
+      if (mg.rafId) {
+        cancelAnimationFrame(mg.rafId);
+        mg.rafId = null;
+      }
+      mg.running = false;
+    }
+
+    function mgAngleDiff(a, b) {
+      let d = ((a - b) % 360 + 540) % 360 - 180;
+      return Math.abs(d);
+    }
+
+    function mgPolarPath(cx, cy, r, startDeg, endDeg) {
+      const toRad = d => (d - 90) * Math.PI / 180;
+      const sx = cx + r * Math.cos(toRad(startDeg));
+      const sy = cy + r * Math.sin(toRad(startDeg));
+      const ex = cx + r * Math.cos(toRad(endDeg));
+      const ey = cy + r * Math.sin(toRad(endDeg));
+      const large = endDeg - startDeg > 180 ? 1 : 0;
+      return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+    }
+
+    function renderMiniGame() {
+      stopMiniGame();
+      if (!state.ownedChars.includes(mg.selectedChar)) {
+        mg.selectedChar = state.ownedChars[0] || 'taksa';
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'mg-wrap';
+
+      const charRow = document.createElement('div');
+      charRow.className = 'mg-chars';
+      CHARACTERS.forEach(ch => {
+        const owned = state.ownedChars.includes(ch.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mg-char-btn' + (mg.selectedChar === ch.id ? ' active' : '') + (owned ? '' : ' locked');
+        btn.title = owned ? ch.name : `${ch.name} (не куплен)`;
+        if (owned) {
+          btn.innerHTML = getCharacterSVG({ charType: ch.id, charColor: ch.defaultColor, hat: 'none', face: 'none', neck: 'none', prop: 'none', suit: false, upgrades: {} }, 32, 28);
+          btn.addEventListener('click', () => {
+            mg.selectedChar = ch.id;
+            renderMiniGame();
+          });
+        } else {
+          btn.textContent = '🔒';
+          btn.disabled = true;
+        }
+        charRow.appendChild(btn);
+      });
+      wrap.appendChild(charRow);
+
+      const hud = document.createElement('div');
+      hud.className = 'mg-hud';
+      const comboEl = document.createElement('span');
+      const multEl = document.createElement('span');
+      const speedEl = document.createElement('span');
+      function updateMgHud() {
+        const mult = Math.min(3, 1 + Math.floor(mg.combo / 5));
+        comboEl.textContent = `Комбо: ${mg.combo}`;
+        multEl.textContent = `x${mult}`;
+        speedEl.textContent = `${Math.round(mg.speed)}°/с`;
+      }
+      updateMgHud();
+      hud.appendChild(comboEl);
+      hud.appendChild(multEl);
+      hud.appendChild(speedEl);
+      wrap.appendChild(hud);
+
+      const ringBox = document.createElement('div');
+      ringBox.className = 'mg-ring-box';
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('viewBox', '0 0 210 210');
+      svg.setAttribute('class', 'mg-ring-svg');
+
+      const track = document.createElementNS(svgNS, 'circle');
+      track.setAttribute('cx', '105'); track.setAttribute('cy', '105'); track.setAttribute('r', '86');
+      track.setAttribute('fill', 'none'); track.setAttribute('stroke', 'rgba(255,255,255,0.16)'); track.setAttribute('stroke-width', '18');
+      svg.appendChild(track);
+
+      const greenArc = document.createElementNS(svgNS, 'path');
+      greenArc.setAttribute('fill', 'none'); greenArc.setAttribute('stroke', '#10b981'); greenArc.setAttribute('stroke-width', '18');
+      greenArc.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(greenArc);
+
+      const goldArc = document.createElementNS(svgNS, 'path');
+      goldArc.setAttribute('fill', 'none'); goldArc.setAttribute('stroke', '#ffd166'); goldArc.setAttribute('stroke-width', '18');
+      goldArc.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(goldArc);
+      ringBox.appendChild(svg);
+
+      const runner = document.createElement('div');
+      runner.className = 'mg-runner';
+      const selCharObj = CHAR_MAP[mg.selectedChar] || CHARACTERS[0];
+      runner.innerHTML = getCharacterSVG({ charType: selCharObj.id, charColor: selCharObj.defaultColor, hat: 'none', face: 'none', neck: 'none', prop: 'none', suit: false, upgrades: {} }, 26, 22);
+      ringBox.appendChild(runner);
+
+      const centerMsg = document.createElement('div');
+      centerMsg.className = 'mg-center-msg';
+      centerMsg.textContent = 'Жми!';
+      ringBox.appendChild(centerMsg);
+      wrap.appendChild(ringBox);
+
+      function drawZones() {
+        const gStart = mg.zoneStart - mg.greenSize / 2;
+        const gEnd = mg.zoneStart + mg.greenSize / 2;
+        greenArc.setAttribute('d', mgPolarPath(105, 105, 86, gStart, gEnd));
+        const yStart = mg.zoneStart - mg.goldSize / 2;
+        const yEnd = mg.zoneStart + mg.goldSize / 2;
+        goldArc.setAttribute('d', mgPolarPath(105, 105, 86, yStart, yEnd));
+      }
+
+      function positionRunner() {
+        const rad = (mg.angle - 90) * Math.PI / 180;
+        const x = 105 + 86 * Math.cos(rad);
+        const y = 105 + 86 * Math.sin(rad);
+        runner.style.left = x + 'px';
+        runner.style.top = y + 'px';
+      }
+
+      const catchBtn = document.createElement('button');
+      catchBtn.type = 'button';
+      catchBtn.className = 'mg-catch-btn';
+      catchBtn.textContent = 'ПОЙМАТЬ';
+      wrap.appendChild(catchBtn);
+
+      const hint = document.createElement('div');
+      hint.className = 'card-meta';
+      hint.textContent = 'Зелёная: +1 · Золотая: +4 · Пробел или тап';
+      wrap.appendChild(hint);
+
+      tabContent.appendChild(wrap);
+
+      function handleCatch(e) {
+        if (e && e.isTrusted === false) return; // защита от автокликера
+        const now = performance.now();
+        if (now - mg.lastClickTs < mg.cooldownMs) return;
+        mg.lastClickTs = now;
+
+        const diff = mgAngleDiff(mg.angle, mg.zoneStart);
+        const mult = Math.min(3, 1 + Math.floor(mg.combo / 5));
+
+        if (diff <= mg.goldSize / 2) {
+          const reward = 4 * mult;
+          mg.combo += 1;
+          mg.speed = Math.min(mg.maxSpeed, mg.speed + 12);
+          mg.zoneStart = (mg.zoneStart + 70 + Math.random() * 220) % 360;
+          state.coins += reward;
+          saveState();
+          updateCoinsUI(true);
+          centerMsg.textContent = `+${reward} ★`;
+          centerMsg.style.color = '#ffd166';
+          playCatchSound('golden');
+        } else if (diff <= mg.greenSize / 2) {
+          const reward = 1 * mult;
+          mg.combo += 1;
+          mg.speed = Math.min(mg.maxSpeed, mg.speed + 8);
+          mg.zoneStart = (mg.zoneStart + 70 + Math.random() * 220) % 360;
+          state.coins += reward;
+          saveState();
+          updateCoinsUI(true);
+          centerMsg.textContent = `+${reward}`;
+          centerMsg.style.color = '#34d399';
+          playCatchSound('normal');
+        } else {
+          mg.combo = 0;
+          mg.speed = mg.baseSpeed;
+          centerMsg.textContent = 'Мимо!';
+          centerMsg.style.color = '#ff6b81';
+          ringBox.classList.remove('miss-shake');
+          void ringBox.offsetWidth;
+          ringBox.classList.add('miss-shake');
+          playCatchSound('bomb');
+        }
+
+        drawZones();
+        updateMgHud();
+      }
+
+      catchBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleCatch(e);
+      });
+
+      drawZones();
+      positionRunner();
+      mg.running = true;
+      mg.lastTs = performance.now();
+
+      function tick(ts) {
+        if (!mg.running || activeTab !== 'game' || isViewMode) {
+          mg.running = false;
+          mg.rafId = null;
+          return;
+        }
+        const dt = Math.min(0.05, (ts - mg.lastTs) / 1000);
+        mg.lastTs = ts;
+        mg.angle = (mg.angle + mg.speed * dt) % 360;
+        positionRunner();
+        mg.rafId = requestAnimationFrame(tick);
+      }
+      mg.rafId = requestAnimationFrame(tick);
+
+      window._mgHandleSpace = handleCatch;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && activeTab === 'game' && !isViewMode && document.activeElement.tagName !== 'INPUT') {
+        e.preventDefault();
+        if (typeof window._mgHandleSpace === 'function') window._mgHandleSpace(e);
+      }
+    });
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (activeTab === 'game' && btn.dataset.tab !== 'game') stopMiniGame();
         activeTab = btn.dataset.tab;
         renderTabs();
       });
