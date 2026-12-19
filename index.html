@@ -1,0 +1,3341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Поздравлятор</title>
+  <style>
+    :root {
+      --bg-1: #0b132b;
+      --bg-2: #1c2541;
+      --bg-3: #3a506b;
+      --accent: #ffd166;
+      --accent-2: #f4a261;
+      --accent-text: #141210;
+      --glass-bg: rgba(16, 22, 38, 0.56);
+      --glass-bg-strong: rgba(16, 22, 38, 0.78);
+      --glass-border: rgba(255, 226, 150, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: rgba(248, 250, 252, 0.72);
+      --shadow-glow: 0 18px 50px rgba(0, 0, 0, 0.45), 0 0 32px rgba(255, 209, 102, 0.08);
+      --rarity-common: #94a3b8;
+      --rarity-rare: #38bdf8;
+      --rarity-legendary: #f59e0b;
+    }
+
+    body[data-theme="cyber"] {
+      --bg-1: #16002b;
+      --bg-2: #3b0764;
+      --bg-3: #0e7490;
+      --accent: #22d3ee;
+      --accent-2: #f472b6;
+      --accent-text: #0b0b14;
+      --glass-bg: rgba(20, 10, 38, 0.58);
+      --glass-bg-strong: rgba(20, 10, 38, 0.8);
+      --glass-border: rgba(34, 211, 238, 0.34);
+      --text-main: #fdf4ff;
+      --text-muted: rgba(253, 244, 255, 0.74);
+      --shadow-glow: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 36px rgba(244, 114, 182, 0.22);
+    }
+
+    body[data-theme="cozy"] {
+      --bg-1: #fff1e6;
+      --bg-2: #f9dcc4;
+      --bg-3: #fec89a;
+      --accent: #e76f51;
+      --accent-2: #f4a261;
+      --accent-text: #ffffff;
+      --glass-bg: rgba(255, 250, 244, 0.62);
+      --glass-bg-strong: rgba(255, 250, 244, 0.84);
+      --glass-border: rgba(231, 111, 81, 0.28);
+      --text-main: #3d2c24;
+      --text-muted: rgba(61, 44, 36, 0.7);
+      --shadow-glow: 0 18px 46px rgba(154, 78, 36, 0.2), 0 0 28px rgba(244, 162, 97, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3), var(--bg-1));
+      background-size: 320% 320%;
+      animation: bgShift 18s ease infinite;
+      overflow-x: hidden;
+      transition: color 0.3s ease;
+    }
+
+    body.custom-bg {
+      animation: none;
+      background-size: cover;
+    }
+
+    @keyframes bgShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Фоновые частицы */
+    #ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .ambient-p {
+      position: absolute;
+      top: -24px;
+      border-radius: 50%;
+      opacity: 0.7;
+      animation: ambientFall linear infinite;
+    }
+
+    .ambient-p.star {
+      border-radius: 2px;
+      transform: rotate(45deg);
+    }
+
+    @keyframes ambientFall {
+      0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.75; }
+      90% { opacity: 0.7; }
+      100% { transform: translateY(calc(100vh + 40px)) translateX(28px) rotate(220deg); opacity: 0; }
+    }
+
+    /* Верхний HUD */
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding: 7px 13px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--text-main);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-pill {
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+    }
+
+    .coin-pill {
+      color: #ffd166;
+      border-color: rgba(255, 209, 102, 0.45);
+      background: rgba(15, 18, 30, 0.8);
+      font-size: 15px;
+    }
+
+    body[data-theme="cozy"] .coin-pill {
+      background: rgba(61, 44, 36, 0.88);
+      color: #ffd166;
+    }
+
+    .coin-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .coin-icon svg { display: block; }
+
+    .coin-bump { animation: coinBump 0.36s cubic-bezier(.22,1.4,.44,1); }
+    @keyframes coinBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .coin-shake {
+      animation: coinShake 0.42s ease;
+      border-color: #ff4d6d !important;
+    }
+    @keyframes coinShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.16s cubic-bezier(.22,1.4,.44,1), filter 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.06); }
+    button:active:not(:disabled) { transform: translateY(0) scale(0.96); }
+    button:disabled { cursor: not-allowed; opacity: 0.5; filter: grayscale(0.35); }
+
+    .hud-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .hud-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ff4d6d;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #121521;
+      animation: badgePulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    .theme-select {
+      padding: 7px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg-strong);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .theme-select option {
+      color: #111827;
+      background: #ffffff;
+    }
+
+    /* Основной макет */
+    .app-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 76px 18px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(330px, 420px);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .app-shell.view-mode {
+      grid-template-columns: minmax(0, 560px);
+      justify-content: center;
+      min-height: 100vh;
+      align-content: center;
+      padding-top: 72px;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-glow);
+    }
+
+    /* Левая зона: Сцена */
+    .stage-panel {
+      padding: 28px 24px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage-title {
+      margin: 0 0 6px;
+      font-size: 26px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .stage-sub {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stage-arena {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 295px;
+      margin: 6px auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 22px;
+      background: radial-gradient(circle at 50% 62%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02) 65%, transparent 100%);
+    }
+
+    .stage-arena.aura-rainbow {
+      box-shadow: 0 0 36px rgba(255, 105, 180, 0.35), 0 0 60px rgba(34, 211, 238, 0.28), inset 0 0 24px rgba(255, 255, 255, 0.12);
+      border: 2px solid transparent;
+      background:
+        radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.18), transparent 68%) padding-box,
+        linear-gradient(120deg, #ff4d6d, #ffd166, #06d6a0, #22d3ee, #a855f7, #ff4d6d) border-box;
+      animation: rainbowRing 4s linear infinite;
+    }
+
+    @keyframes rainbowRing {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+
+    #char-fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 22px;
+      z-index: 4;
+    }
+
+    #char-box {
+      position: relative;
+      z-index: 3;
+      width: 300px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
+      transform-origin: center bottom;
+      transition: filter 0.25s ease;
+    }
+
+    #char-box.skin-gold {
+      filter: drop-shadow(0 0 18px rgba(255, 215, 0, 0.72)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.35));
+    }
+
+    #char-box.skin-rainbow {
+      filter: drop-shadow(0 0 18px rgba(244, 114, 182, 0.7)) drop-shadow(0 0 28px rgba(34, 211, 238, 0.6));
+      animation: rainbowHue 3.5s linear infinite;
+    }
+
+    @keyframes rainbowHue {
+      0% { filter: drop-shadow(0 0 16px rgba(255, 77, 109, 0.75)) hue-rotate(0deg); }
+      50% { filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.8)) hue-rotate(180deg); }
+      100% { filter: drop-shadow(0 0 16px rgba(255, 77, 109, 0.75)) hue-rotate(360deg); }
+    }
+
+    #char-box.hidden-for-boom {
+      opacity: 0;
+      transform: scale(0);
+    }
+
+    #char-box.pop-in {
+      animation: charPopIn 0.72s cubic-bezier(.18, 1.55, .36, 1) forwards;
+    }
+
+    @keyframes charPopIn {
+      0% { opacity: 0; transform: scale(0) translateY(20px); }
+      55% { opacity: 1; transform: scale(1.14) translateY(-10px); }
+      78% { opacity: 1; transform: scale(0.95) translateY(3px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    #char-box.clicked {
+      animation: charJump 0.48s cubic-bezier(.22, 1.5, .42, 1);
+    }
+
+    @keyframes charJump {
+      0% { transform: scale(1) translateY(0); }
+      32% { transform: scale(1.08, 0.94) translateY(-18px); }
+      62% { transform: scale(0.96, 1.05) translateY(2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    /* Анимации покоя внутри SVG */
+    .pet-bob {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: petBob 3.4s ease-in-out infinite;
+    }
+    @keyframes petBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .pet-tail {
+      transform-box: fill-box;
+      transform-origin: left bottom;
+      animation: tailWag 1.35s ease-in-out infinite;
+    }
+    .pet-tail.right {
+      transform-origin: right bottom;
+    }
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(9deg); }
+    }
+
+    .pet-blink {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: petBlink 4.6s ease-in-out infinite;
+    }
+    @keyframes petBlink {
+      0%, 44%, 48%, 90%, 94%, 100% { transform: scaleY(1); }
+      46%, 92% { transform: scaleY(0.1); }
+    }
+
+    .aura-float {
+      animation: auraFloat 2.4s ease-in-out infinite;
+    }
+    @keyframes auraFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .fx-snow {
+      position: absolute;
+      top: -12px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+      animation: fxSnowFall linear infinite;
+    }
+    @keyframes fxSnowFall {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      15% { opacity: 0.95; }
+      85% { opacity: 0.9; }
+      100% { transform: translateY(305px) translateX(22px); opacity: 0; }
+    }
+
+    .fx-heart {
+      position: absolute;
+      bottom: 8px;
+      font-size: 16px;
+      color: #ff5d8f;
+      text-shadow: 0 0 8px rgba(255, 93, 143, 0.7);
+      animation: fxHeartRise linear infinite;
+    }
+    @keyframes fxHeartRise {
+      0% { transform: translateY(0) scale(0.6); opacity: 0; }
+      20% { opacity: 1; }
+      85% { opacity: 0.9; }
+      100% { transform: translateY(-250px) scale(1.15); opacity: 0; }
+    }
+
+    .fx-sparkle {
+      position: absolute;
+      color: #ffe066;
+      font-size: 14px;
+      text-shadow: 0 0 8px rgba(255, 215, 0, 0.9);
+      animation: fxTwinkle ease-in-out infinite;
+    }
+    @keyframes fxTwinkle {
+      0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.25) rotate(90deg); opacity: 1; }
+    }
+
+    /* Взрыв при открытии ссылки */
+    #intro-boom {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .boom-flash {
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #ffe066 36%, #ff6b6b 68%, rgba(255, 107, 107, 0) 100%);
+      animation: introFlash 0.65s ease-out forwards;
+    }
+    @keyframes introFlash {
+      0% { opacity: 0; transform: scale(0.2); }
+      28% { opacity: 1; transform: scale(1.18); }
+      100% { opacity: 0; transform: scale(1.65); }
+    }
+
+    .boom-ring {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      border: 8px solid #fff3bf;
+      box-shadow: 0 0 28px #ffd43b;
+      animation: introRing 0.72s ease-out forwards;
+    }
+    @keyframes introRing {
+      0% { opacity: 1; transform: scale(0.2); border-width: 12px; }
+      100% { opacity: 0; transform: scale(2.6); border-width: 1px; }
+    }
+
+    .boom-smoke {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.92), rgba(226,232,240,0.6) 60%, rgba(148,163,184,0) 100%);
+      animation: introSmoke 0.9s ease-out forwards;
+    }
+    @keyframes introSmoke {
+      0% { opacity: 0.95; transform: translate(0, 0) scale(0.35); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.6); }
+    }
+
+    .boom-spark {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--sc, #ffd166);
+      box-shadow: 0 0 10px var(--sc, #ffd166);
+      animation: introSpark 0.8s cubic-bezier(.15,.85,.35,1) forwards;
+    }
+    @keyframes introSpark {
+      0% { opacity: 1; transform: translate(0, 0) scale(1.1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(240deg); }
+    }
+
+    /* Реакция при клике по персонажу */
+    .pet-react-bubble {
+      position: absolute;
+      z-index: 12;
+      pointer-events: none;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 15px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1e293b;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      animation: reactPop 0.9s ease-out forwards;
+    }
+    @keyframes reactPop {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+      20% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(0.96); }
+    }
+
+    .confetti-bit {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 130;
+      animation: confettiFly 0.78s cubic-bezier(.2,.8,.35,1) forwards;
+    }
+    @keyframes confettiFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.4) rotate(320deg); }
+    }
+
+    #greeting-text {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 4px 0 12px;
+      max-width: 100%;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.25;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .font-sans { font-family: 'Segoe UI', system-ui, Arial, sans-serif; }
+    .font-rounded { font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; letter-spacing: 0.4px; }
+    .font-comic { font-family: 'Comic Sans MS', 'Segoe Print', cursive; }
+    .font-serif { font-family: Georgia, 'Times New Roman', serif; }
+    .font-mono { font-family: 'Consolas', 'Courier New', monospace; }
+
+    .stage-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 6px;
+    }
+
+    .mini-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    body[data-theme="cozy"] .mini-chip {
+      background: rgba(231, 111, 81, 0.12);
+      border-color: rgba(231, 111, 81, 0.3);
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    #make-own-btn { margin-top: 10px; max-width: 280px; }
+
+    /* Правая зона: Вкладки */
+    .side-panel {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100vh - 102px);
+      overflow: hidden;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.18);
+      padding: 5px;
+      border-radius: 15px;
+    }
+
+    body[data-theme="cozy"] .tab-bar {
+      background: rgba(154, 78, 36, 0.1);
+    }
+
+    .tab-btn {
+      padding: 8px 4px;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-text);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-content {
+      overflow-y: auto;
+      padding-right: 4px;
+      max-height: calc(100vh - 186px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-content::-webkit-scrollbar { width: 6px; }
+    .tab-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 4px 0 2px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .item-card {
+      position: relative;
+      padding: 10px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body[data-theme="cozy"] .item-card {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: rgba(154, 78, 36, 0.18);
+    }
+
+    .item-card:hover { transform: translateY(-2px); }
+    .item-card.rarity-rare { border-color: rgba(56, 189, 248, 0.55); }
+    .item-card.rarity-legendary {
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.2);
+    }
+    .item-card.selected {
+      outline: 2px solid var(--accent);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .rarity-tag {
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--rarity-common);
+    }
+    .rarity-tag.rare { background: var(--rarity-rare); color: #082f49; }
+    .rarity-tag.legendary { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #2b1900; }
+
+    .char-thumb {
+      width: 96px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .item-thumb {
+      width: 66px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+
+    .card-name {
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .card-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .card-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: var(--accent-text);
+    }
+
+    .card-btn.alt {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      border: 1px solid var(--glass-border);
+    }
+
+    .card-btn.equipped {
+      background: linear-gradient(90deg, #06d6a0, #22d3ee);
+      color: #082026;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    body[data-theme="cozy"] .list-row {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: rgba(154, 78, 36, 0.16);
+    }
+
+    .list-info { flex: 1; min-width: 0; text-align: left; }
+
+    .upg-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      margin: 5px 0 3px;
+    }
+    .upg-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #ffd166);
+      transition: width 0.3s ease;
+    }
+
+    .upg-flash {
+      animation: upgGlow 0.65s ease;
+    }
+    @keyframes upgGlow {
+      0% { box-shadow: 0 0 0 rgba(255, 209, 102, 0); transform: scale(1); }
+      40% { box-shadow: 0 0 26px rgba(255, 209, 102, 0.9); transform: scale(1.03); }
+      100% { box-shadow: 0 0 0 rgba(255, 209, 102, 0); transform: scale(1); }
+    }
+
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .form-row input[type="text"], .form-row select {
+      flex: 1;
+      max-width: 215px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.92);
+      color: #111827;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .form-row input[type="color"] {
+      width: 40px;
+      height: 30px;
+      border: none;
+      border-radius: 8px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    #link-result {
+      font-size: 11.5px;
+      word-break: break-all;
+      color: #86efac;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 8px 10px;
+      border-radius: 10px;
+      min-height: 18px;
+      line-height: 1.35;
+    }
+
+    body[data-theme="cozy"] #link-result {
+      background: rgba(61, 44, 36, 0.85);
+      color: #bef264;
+    }
+
+    /* Модалка заданий */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background: rgba(6, 8, 16, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 22px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      color: var(--text-main);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 250;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+      animation: toastFade 3.2s ease forwards;
+    }
+
+    .toast.rain {
+      background: linear-gradient(90deg, rgba(255,77,109,0.92), rgba(131,56,236,0.92), rgba(0,180,216,0.92));
+      border-color: #fff;
+      animation: none;
+    }
+
+    @keyframes toastFade {
+      0% { opacity: 0; transform: translate(-50%, -10px); }
+      12% { opacity: 1; transform: translate(-50%, 0); }
+      84% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -12px); }
+    }
+
+    /* Летающие нян-коты */
+    .nyan-fly {
+      position: fixed;
+      left: -150px;
+      z-index: 6;
+      cursor: crosshair;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      animation: flyRight linear forwards;
+    }
+    .nyan-fly svg { display: block; }
+    .nyan-fly.from-right {
+      left: auto;
+      right: -150px;
+      animation-name: flyLeft;
+    }
+    .nyan-fly.from-right svg { transform: scaleX(-1); }
+
+    .nyan-fly.fast {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.85));
+      animation-name: flyRightWave;
+    }
+    .nyan-fly.fast.from-right { animation-name: flyLeftWave; }
+
+    .nyan-fly.bomb {
+      filter: drop-shadow(0 0 9px rgba(255, 48, 79, 0.8));
+    }
+
+    .nyan-fly.golden {
+      left: -170px;
+      z-index: 7;
+      filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.95));
+      animation-name: flyRightGold;
+    }
+    .nyan-fly.golden.from-right {
+      left: auto;
+      right: -170px;
+      animation-name: flyLeftGold;
+    }
+
+    @keyframes flyRight { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 300px)); } }
+    @keyframes flyLeft { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 300px)); } }
+    @keyframes flyRightWave {
+      0% { transform: translateX(0) translateY(0); }
+      25% { transform: translateX(calc(25vw + 75px)) translateY(-16px); }
+      50% { transform: translateX(calc(50vw + 150px)) translateY(14px); }
+      75% { transform: translateX(calc(75vw + 225px)) translateY(-14px); }
+      100% { transform: translateX(calc(100vw + 300px)) translateY(0); }
+    }
+    @keyframes flyLeftWave {
+      0% { transform: translateX(0) translateY(0); }
+      25% { transform: translateX(calc(-25vw - 75px)) translateY(-16px); }
+      50% { transform: translateX(calc(-50vw - 150px)) translateY(14px); }
+      75% { transform: translateX(calc(-75vw - 225px)) translateY(-14px); }
+      100% { transform: translateX(calc(-100vw - 300px)) translateY(0); }
+    }
+    @keyframes flyRightGold {
+      0% { transform: translateX(0) translateY(0); }
+      25% { transform: translateX(calc(25vw + 85px)) translateY(-14px); }
+      50% { transform: translateX(calc(50vw + 170px)) translateY(10px); }
+      75% { transform: translateX(calc(75vw + 255px)) translateY(-12px); }
+      100% { transform: translateX(calc(100vw + 340px)) translateY(0); }
+    }
+    @keyframes flyLeftGold {
+      0% { transform: translateX(0) translateY(0); }
+      25% { transform: translateX(calc(-25vw - 85px)) translateY(-14px); }
+      50% { transform: translateX(calc(-50vw - 170px)) translateY(10px); }
+      75% { transform: translateX(calc(-75vw - 255px)) translateY(-12px); }
+      100% { transform: translateX(calc(-100vw - 340px)) translateY(0); }
+    }
+
+    .coin-pop {
+      position: fixed;
+      z-index: 260;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 900;
+      font-size: 20px;
+      color: #ffd166;
+      pointer-events: none;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+      animation: popUp 0.78s ease-out forwards;
+    }
+    .coin-pop.golden { font-size: 26px; color: #fff3a1; animation-duration: 1.05s; }
+    .coin-pop.fast { font-size: 22px; color: #67e8f9; }
+    .coin-pop.bomb { font-size: 24px; color: #ff6b81; animation-name: popDown; }
+
+    @keyframes popUp {
+      from { opacity: 1; transform: translate(-50%, 0) scale(0.95); }
+      to { opacity: 0; transform: translate(-50%, -48px) scale(1.25); }
+    }
+    @keyframes popDown {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      30% { opacity: 1; transform: translate(-56%, -10px) scale(1.24); }
+      100% { opacity: 0; transform: translate(-50%, 20px) scale(0.9); }
+    }
+
+    .bomb-boom {
+      position: fixed;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 240;
+      background: radial-gradient(circle, #fff3bf 0%, #ff922b 45%, #fa5252 75%, rgba(250, 82, 82, 0) 100%);
+      animation: boomExpand 0.45s ease-out forwards;
+    }
+    @keyframes boomExpand {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(5.4); }
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        padding-top: 112px;
+      }
+      .side-panel { max-height: none; }
+      .tab-content { max-height: none; }
+    }
+
+    @media (max-width: 520px) {
+      .hud { flex-direction: column; align-items: stretch; gap: 6px; }
+      .hud-group { justify-content: space-between; }
+      .brand-pill { display: none; }
+      .stage-arena { height: 260px; }
+      #char-box { width: 250px; height: 225px; }
+      .tab-btn { font-size: 10px; }
+    }
+  </style>
+</head>
+<body data-theme="newyear">
+  <div id="ambient-layer"></div>
+
+  <!-- Верхний HUD -->
+  <header class="hud">
+    <div class="hud-group">
+      <div class="hud-pill brand-pill">🎁 Поздравлятор</div>
+      <div class="hud-pill coin-pill" id="coin-counter" title="Нян-коины (ловите котов!)">
+        <span class="coin-icon" id="hud-coin-icon"></span>
+        <span id="nyan-coins">0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button type="button" class="hud-btn" id="open-quests-btn" title="Мини-задания">
+        🎯 Задания
+        <span class="hud-badge hidden" id="quests-badge">0</span>
+      </button>
+      <button type="button" class="hud-btn" id="sound-toggle-btn" title="Звук">🔊</button>
+      <select class="theme-select" id="theme-select" title="Тема оформления">
+        <option value="newyear">❄ Новый год</option>
+        <option value="cyber">⚡ Кибер/Неон</option>
+        <option value="cozy">☕ Тёплый уют</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="app-shell" id="app-shell">
+    <!-- Сцена -->
+    <section class="glass-panel stage-panel">
+      <h1 class="stage-title" id="page-title">Поздравлятор</h1>
+      <p class="stage-sub" id="stage-sub">Кликай по персонажу — он порадуется!</p>
+
+      <div class="stage-arena" id="stage-arena">
+        <div id="char-fx-layer"></div>
+        <div id="intro-boom" class="hidden"></div>
+        <div id="char-box" title="Кликни по мне!"></div>
+      </div>
+
+      <div id="greeting-text" class="font-sans">С днём рождения!</div>
+      <div class="stage-badges" id="stage-badges"></div>
+
+      <button type="button" id="make-own-btn" class="primary-btn hidden">✨ Сделать своё поздравление</button>
+    </section>
+
+    <!-- Правая панель конструктора -->
+    <aside class="glass-panel side-panel" id="builder-panel">
+      <nav class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="chars"><span>🐾</span>Персы</button>
+        <button type="button" class="tab-btn" data-tab="wardrobe"><span>🎒</span>Гардероб</button>
+        <button type="button" class="tab-btn" data-tab="shop"><span>🛍</span>Магазин</button>
+        <button type="button" class="tab-btn" data-tab="upgrade"><span>⬆</span>Апгрейд</button>
+        <button type="button" class="tab-btn" data-tab="share"><span>💌</span>Текст</button>
+      </nav>
+
+      <div class="tab-content" id="tab-content"></div>
+    </aside>
+  </main>
+
+  <!-- Модальное окно мини-заданий -->
+  <div class="modal-backdrop hidden" id="quests-modal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quests-title">
+      <div class="modal-header">
+        <h2 id="quests-title"><span class="coin-icon" id="quests-title-coin"></span> Задания</h2>
+        <button type="button" class="modal-close" id="close-quests-btn" aria-label="Закрыть">×</button>
+      </div>
+      <div class="form-row" style="margin-bottom:10px; font-size:12px;">
+        <span>Выполнено: <strong id="quests-summary">0 / 7</strong></span>
+        <span id="golden-timer">Золотой кот через 02:00</span>
+      </div>
+      <div id="quests-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pozdravlyator_state_v1';
+    const GOLDEN_INTERVAL_MS = 120000;
+    const MAX_REGULAR_CATS = 3;
+
+    const VALID_THEMES = new Set(['newyear', 'cyber', 'cozy']);
+    const VALID_FONTS = new Set(['sans', 'rounded', 'comic', 'serif', 'mono']);
+    const VALID_SKINS = new Set(['normal', 'gold', 'rainbow']);
+
+    // Все персонажи и их якорные точки внутри единого viewBox="0 0 280 240"
+    const CHARACTERS = [
+      { id: 'taksa', name: 'Такса', rarity: 'common', price: 0, defaultColor: '#b5653d', sound: 'Гав-гав!', pitch: 420,
+        anchors: { hx: 184, hy: 88, hw: 56, fx: 204, fy: 108, fw: 36, nx: 168, ny: 148, nw: 48, sx: 230, sy: 208 } },
+      { id: 'mops', name: 'Мопс', rarity: 'common', price: 0, defaultColor: '#e6c29f', sound: 'Фрр-гав!', pitch: 330,
+        anchors: { hx: 140, hy: 62, hw: 86, fx: 140, fy: 102, fw: 64, nx: 140, ny: 140, nw: 68, sx: 226, sy: 208 } },
+      { id: 'cat', name: 'Кот', rarity: 'common', price: 0, defaultColor: '#f4a261', sound: 'Мяу! ♥', pitch: 580,
+        anchors: { hx: 140, hy: 66, hw: 80, fx: 140, fy: 104, fw: 58, nx: 140, ny: 140, nw: 60, sx: 226, sy: 208 } },
+      { id: 'corgi', name: 'Корги', rarity: 'rare', price: 80, defaultColor: '#e8903b', sound: 'Тяф!', pitch: 500,
+        anchors: { hx: 140, hy: 66, hw: 82, fx: 140, fy: 104, fw: 60, nx: 140, ny: 140, nw: 66, sx: 228, sy: 208 } },
+      { id: 'capybara', name: 'Капибара', rarity: 'rare', price: 110, defaultColor: '#9c6644', sound: 'Дзен...', pitch: 260,
+        anchors: { hx: 140, hy: 66, hw: 80, fx: 140, fy: 100, fw: 56, nx: 140, ny: 142, nw: 70, sx: 228, sy: 208 } },
+      { id: 'rabbit', name: 'Кролик', rarity: 'rare', price: 90, defaultColor: '#f1f5f9', sound: 'Пип-пип!', pitch: 660,
+        anchors: { hx: 140, hy: 72, hw: 72, fx: 140, fy: 108, fw: 54, nx: 140, ny: 142, nw: 58, sx: 226, sy: 208 } },
+      { id: 'raccoon', name: 'Енот', rarity: 'rare', price: 120, defaultColor: '#7c8594', sound: 'Хрум!', pitch: 470,
+        anchors: { hx: 140, hy: 66, hw: 82, fx: 140, fy: 102, fw: 58, nx: 140, ny: 140, nw: 62, sx: 228, sy: 208 } },
+      { id: 'panda', name: 'Панда', rarity: 'legendary', price: 180, defaultColor: '#f8fafc', sound: 'Бамбук! ♥', pitch: 360,
+        anchors: { hx: 140, hy: 62, hw: 86, fx: 140, fy: 102, fw: 60, nx: 140, ny: 140, nw: 68, sx: 226, sy: 208 } }
+    ];
+
+    const CHAR_MAP = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+
+    // Каталог магазина (аксессуары, эффекты, секретные скины)
+    const SHOP_ITEMS = [
+      // Секретные скины персонажа
+      { id: 'skin_gold', slot: 'skin', skinVal: 'gold', name: 'Золотой скин', rarity: 'legendary', price: 400, desc: 'Секретный сияющий золотой отлив для любого персонажа.', upgCosts: [] },
+      { id: 'skin_rainbow', slot: 'skin', skinVal: 'rainbow', name: 'Радужный скин', rarity: 'legendary', price: 600, desc: 'Переливающаяся легендарная версия персонажа!', upgCosts: [] },
+
+      // На голову
+      { id: 'cap', slot: 'hat', name: 'Чёрная кепка', rarity: 'common', price: 50, colorKey: 'capColor', desc: 'Можно менять цвет. Ур.2: значок. Ур.3: неоновый кант.', upgCosts: [60, 120] },
+      { id: 'santa_hat', slot: 'hat', name: 'Новогодняя шапка', rarity: 'rare', price: 100, desc: 'Ур.2: золотой шов и сияние. Ур.3: звёзды и снежинки.', upgCosts: [80, 150] },
+      { id: 'antlers', slot: 'hat', name: 'Оленьи рога', rarity: 'rare', price: 110, desc: 'С красной гирляндой. Ур.2-3: ярче лампочки и больше огней.', upgCosts: [85, 160] },
+      { id: 'tangerine', slot: 'hat', name: 'Мандарин на голову', rarity: 'common', price: 65, desc: 'Уютный цитрус. Ур.2: листочек и блеск. Ур.3: пара мандаринов!', upgCosts: [55, 110] },
+      { id: 'crown', slot: 'hat', name: 'Корона', rarity: 'legendary', price: 260, desc: 'Дорогой царский скин. Ур.2: рубины. Ур.3: аура и сияние.', upgCosts: [160, 280] },
+      { id: 'earmuffs', slot: 'hat', name: 'Зимние наушники', rarity: 'common', price: 75, colorKey: 'earmuffsColor', desc: 'С выбором цвета. Ур.2: мех. Ур.3: тёплые нотки и свечение.', upgCosts: [60, 120] },
+      { id: 'halo', slot: 'hat', name: 'Нимб', rarity: 'rare', price: 130, desc: 'Парит над головой. Ур.2: сияние. Ур.3: двойное кольцо и искры.', upgCosts: [90, 170] },
+      { id: 'horns', slot: 'hat', name: 'Маленькие рожки', rarity: 'rare', price: 95, desc: 'Дерзкий стиль. Ур.2: глянец. Ур.3: огненный ореол.', upgCosts: [75, 145] },
+
+      // На лицо
+      { id: 'pixel_glasses', slot: 'face', name: 'Очки Deal With It', rarity: 'rare', price: 85, desc: 'Пиксельные чёрные. Ур.2: блик. Ур.3: золотая оправа.', upgCosts: [65, 130] },
+      { id: 'round_glasses', slot: 'face', name: 'Круглые очки', rarity: 'common', price: 55, desc: 'Умный вид. Ур.2: золотая дужка. Ур.3: блики-звёздочки.', upgCosts: [50, 100] },
+      { id: 'heart_glasses', slot: 'face', name: 'Очки-сердечки', rarity: 'rare', price: 80, desc: 'Милые розовые. Ур.2: сияние. Ур.3: блеск и мини-сердца.', upgCosts: [65, 125] },
+      { id: 'mustache', slot: 'face', name: 'Пышные усы', rarity: 'common', price: 60, desc: 'Мемный шик. Ур.2: объём. Ур.3: царские золотые кончики!', upgCosts: [50, 100] },
+
+      // Шея / тело / рядом
+      { id: 'santa_suit', slot: 'suit', name: 'Костюм Деда Мороза', rarity: 'rare', price: 150, desc: 'Шуба и ремень. Ур.2: золотые пуговицы. Ур.3: праздничное сияние.', upgCosts: [110, 200] },
+      { id: 'scarf', slot: 'neck', name: 'Вязаный шарф', rarity: 'common', price: 60, colorKey: 'scarfColor', desc: 'С выбором цвета. Ур.2: полосы. Ур.3: пушистая бахрома и блеск.', upgCosts: [50, 100] },
+      { id: 'bowtie', slot: 'neck', name: 'Бабочка-галстук', rarity: 'common', price: 50, desc: 'Элегантно. Ур.2: блеск. Ур.3: золотая брошь в центре.', upgCosts: [45, 90] },
+      { id: 'gold_chain', slot: 'neck', name: 'Золотая цепь', rarity: 'legendary', price: 190, desc: 'Массивный шик. Ур.2: медальон. Ур.3: бриллиантовый блеск.', upgCosts: [130, 240] },
+      { id: 'gift_bag', slot: 'prop', name: 'Мешок подарков', rarity: 'rare', price: 95, desc: 'Рядом с персонажем. Ур.2: больше коробок. Ур.3: золотой бант и искры.', upgCosts: [70, 140] },
+      { id: 'mini_tree', slot: 'prop', name: 'Маленькая ёлочка', rarity: 'rare', price: 105, desc: 'Рядом с персонажем. Ур.2: шарики. Ур.3: гирлянда и звезда!', upgCosts: [75, 150] },
+
+      // Эффекты / ауры (можно включать несколько сразу)
+      { id: 'snow', slot: 'aura', name: 'Падающий снег', rarity: 'common', price: 45, desc: 'Ур.2: гуще снег. Ур.3: мягкое сияние снежинок.', upgCosts: [45, 90] },
+      { id: 'hearts', slot: 'aura', name: 'Летающие сердечки', rarity: 'common', price: 55, desc: 'Ур.2: больше сердечек. Ур.3: золотые сердца.', upgCosts: [50, 100] },
+      { id: 'sparkles', slot: 'aura', name: 'Блёстки', rarity: 'rare', price: 75, desc: 'Ур.2: крупнее искры. Ур.3: яркий звёздный салют.', upgCosts: [65, 130] },
+      { id: 'rainbow_aura', slot: 'aura', name: 'Радужная аура', rarity: 'legendary', price: 170, desc: 'Неоновая рамка и переливы. Ур.2-3: сильнее сияние.', upgCosts: [120, 220] }
+    ];
+
+    const ITEM_MAP = Object.fromEntries(SHOP_ITEMS.map(i => [i.id, i]));
+    const VALID_HATS = new Set(['none', ...SHOP_ITEMS.filter(i => i.slot === 'hat').map(i => i.id)]);
+    const VALID_FACES = new Set(['none', ...SHOP_ITEMS.filter(i => i.slot === 'face').map(i => i.id)]);
+    const VALID_NECKS = new Set(['none', ...SHOP_ITEMS.filter(i => i.slot === 'neck').map(i => i.id)]);
+    const VALID_PROPS = new Set(['none', ...SHOP_ITEMS.filter(i => i.slot === 'prop').map(i => i.id)]);
+    const VALID_AURAS = new Set(SHOP_ITEMS.filter(i => i.slot === 'aura').map(i => i.id));
+
+    const RARITY_LABEL = { common: 'Обычная', rare: 'Редкая', legendary: 'Легендарная' };
+
+    const QUESTS = [
+      { id: 'catch_10', title: 'Первый улов', desc: 'Поймай 10 хороших Нян-котов.', target: 10, reward: 20, getValue: s => s.stats.totalCaught },
+      { id: 'fast_5', title: 'Шустрая реакция', desc: 'Поймай 5 мелких шустрых котов (+3).', target: 5, reward: 30, getValue: s => s.stats.fastCaught },
+      { id: 'sapper_15', title: 'Сапёр', desc: 'Поймай 15 котов подряд без бомбы.', target: 15, reward: 35, getValue: s => s.stats.bestSafeStreak },
+      { id: 'buy_1', title: 'Модник', desc: 'Купи любую вещь в магазине.', target: 1, reward: 25, getValue: s => s.owned.length },
+      { id: 'upg_1', title: 'Апгрейдер', desc: 'Улучши любую вещь до 2 уровня.', target: 1, reward: 40, getValue: s => Object.values(s.upgrades).filter(v => v >= 2).length },
+      { id: 'golden_1', title: 'Охотник за золотом', desc: 'Поймай Золотого Нян-кота (+10).', target: 1, reward: 50, getValue: s => s.stats.goldenCaught },
+      { id: 'catch_50', title: 'Легенда неба', desc: 'Поймай 50 хороших Нян-котов.', target: 50, reward: 75, getValue: s => s.stats.totalCaught }
+    ];
+
+    // Утилиты
+    let svgUid = 0;
+    function sanitizeHex(raw, fallback) {
+      if (typeof raw !== 'string') return fallback;
+      const c = raw.replace('#', '').trim();
+      return /^[0-9a-fA-F]{6}$/.test(c) ? '#' + c.toLowerCase() : fallback;
+    }
+    function sanitizeCount(v) { return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0; }
+    function adjustColor(hex, delta) {
+      const c = sanitizeHex(hex, '#a0522d').slice(1);
+      const clamp = n => Math.max(0, Math.min(255, n + delta));
+      const r = clamp(parseInt(c.slice(0, 2), 16));
+      const g = clamp(parseInt(c.slice(2, 4), 16));
+      const b = clamp(parseInt(c.slice(4, 6), 16));
+      return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+    function isLightHex(hex) {
+      const c = sanitizeHex(hex, '#1a1a1a').slice(1);
+      return (0.299 * parseInt(c.slice(0, 2), 16) + 0.587 * parseInt(c.slice(2, 4), 16) + 0.114 * parseInt(c.slice(4, 6), 16)) > 150;
+    }
+
+    // SVG Нян-коина (без дублирования id)
+    function getCoinSVG(size = 20) {
+      return `<svg viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true">
+        <circle cx="18" cy="18" r="16.5" fill="#9a5b00" stroke="#4a2800" stroke-width="1.8"/>
+        <circle cx="18" cy="17.5" r="14.5" fill="#ffc933"/>
+        <path d="M6.5 14 A12.5 12.5 0 0 1 28.5 11.5 A13.5 11.5 0 0 0 6.5 14 Z" fill="#fff0a6" opacity="0.88"/>
+        <circle cx="18" cy="18" r="11" fill="#e89a00" stroke="#b56c00" stroke-width="1.3"/>
+        <circle cx="18" cy="18" r="9.4" fill="#ffbe1a"/>
+        <polygon points="12.2,16.5 12.4,11.6 16.2,14.3" fill="#8f4f00"/>
+        <polygon points="23.8,16.5 23.6,11.6 19.8,14.3" fill="#8f4f00"/>
+        <rect x="11.5" y="14.6" width="13" height="9.2" rx="4.2" fill="#8f4f00"/>
+        <circle cx="15.3" cy="18.6" r="1.2" fill="#ffe98f"/>
+        <circle cx="20.7" cy="18.6" r="1.2" fill="#ffe98f"/>
+        <path d="M16.6 21.1 Q18 22.3 19.4 21.1" stroke="#ffe98f" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+
+    // Web Audio звуки (без внешних файлов)
+    let audioCtx = null;
+    function playTone(freq = 520, duration = 0.09, type = 'sine', vol = 0.06, slideTo = null) {
+      if (!state.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration + 0.01);
+      } catch {}
+    }
+
+    function playCatchSound(kind) {
+      if (kind === 'golden') {
+        playTone(660, 0.12, 'triangle', 0.08, 880);
+        setTimeout(() => playTone(990, 0.18, 'triangle', 0.08, 1320), 90);
+      } else if (kind === 'fast') {
+        playTone(720, 0.1, 'sine', 0.07, 1180);
+      } else if (kind === 'bomb') {
+        playTone(170, 0.22, 'sawtooth', 0.07, 55);
+      } else {
+        playTone(540, 0.09, 'sine', 0.06, 760);
+      }
+    }
+
+    function playBoomIntroSound() {
+      playTone(140, 0.35, 'sawtooth', 0.06, 40);
+      setTimeout(() => playTone(520, 0.2, 'triangle', 0.07, 960), 260);
+    }
+
+    // Состояние и миграция со старых сохранений
+    function createDefaultState() {
+      return {
+        coins: 0,
+        owned: [], // ID купленных предметов и скинов
+        ownedChars: ['taksa', 'mops', 'cat'],
+        upgrades: {}, // { itemId: 1..3 }
+        charType: 'taksa',
+        charColor: '#b5653d',
+        skin: 'normal',
+        hat: 'none',
+        face: 'none',
+        neck: 'none',
+        prop: 'none',
+        suit: false,
+        auras: [],
+        capColor: '#1a1a1a',
+        scarfColor: '#e63946',
+        earmuffsColor: '#38bdf8',
+        theme: 'newyear',
+        useCustomBg: false,
+        bg1: '#ff4d6d',
+        bg2: '#5a189a',
+        font: 'sans',
+        text: 'С днём рождения!',
+        sound: true,
+        stats: { totalCaught: 0, fastCaught: 0, goldenCaught: 0, rainCaught: 0, safeStreak: 0, bestSafeStreak: 0 },
+        claimedQuests: []
+      };
+    }
+
+    function loadState() {
+      const def = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return def;
+        const p = JSON.parse(raw);
+        const owned = Array.isArray(p.owned) ? p.owned.filter(id => ITEM_MAP[id]) : [];
+        const ownedChars = new Set(['taksa', 'mops', 'cat']);
+        if (Array.isArray(p.ownedChars)) {
+          p.ownedChars.forEach(c => { if (CHAR_MAP[c]) ownedChars.add(c); });
+        }
+        // Миграция старого equippedHat === 'santa'
+        let hat = p.hat || p.equippedHat || 'none';
+        if (hat === 'santa') hat = 'santa_hat';
+        if (!VALID_HATS.has(hat)) hat = 'none';
+
+        const upgrades = {};
+        if (p.upgrades && typeof p.upgrades === 'object') {
+          Object.entries(p.upgrades).forEach(([k, v]) => {
+            if (ITEM_MAP[k] && Number.isFinite(v)) upgrades[k] = Math.max(1, Math.min(3, Math.floor(v)));
+          });
+        }
+        const st = p.stats && typeof p.stats === 'object' ? p.stats : {};
+        return {
+          ...def,
+          coins: sanitizeCount(p.coins),
+          owned: Array.from(new Set(owned)),
+          ownedChars: Array.from(ownedChars),
+          upgrades,
+          charType: CHAR_MAP[p.charType] ? p.charType : 'taksa',
+          charColor: sanitizeHex(p.charColor, '#b5653d'),
+          skin: VALID_SKINS.has(p.skin) ? p.skin : 'normal',
+          hat,
+          face: VALID_FACES.has(p.face) ? p.face : 'none',
+          neck: VALID_NECKS.has(p.neck) ? p.neck : 'none',
+          prop: VALID_PROPS.has(p.prop) ? p.prop : 'none',
+          suit: Boolean(p.suit ?? p.equippedSuit),
+          auras: Array.isArray(p.auras) ? p.auras.filter(a => VALID_AURAS.has(a)) : [],
+          capColor: sanitizeHex(p.capColor, '#1a1a1a'),
+          scarfColor: sanitizeHex(p.scarfColor, '#e63946'),
+          earmuffsColor: sanitizeHex(p.earmuffsColor, '#38bdf8'),
+          theme: VALID_THEMES.has(p.theme) ? p.theme : 'newyear',
+          useCustomBg: Boolean(p.useCustomBg),
+          bg1: sanitizeHex(p.bg1, '#ff4d6d'),
+          bg2: sanitizeHex(p.bg2, '#5a189a'),
+          font: VALID_FONTS.has(p.font) ? p.font : 'sans',
+          text: typeof p.text === 'string' ? p.text.slice(0, 80) : def.text,
+          sound: p.sound !== false,
+          stats: {
+            totalCaught: sanitizeCount(st.totalCaught),
+            fastCaught: sanitizeCount(st.fastCaught),
+            goldenCaught: sanitizeCount(st.goldenCaught),
+            rainCaught: sanitizeCount(st.rainCaught),
+            safeStreak: sanitizeCount(st.safeStreak),
+            bestSafeStreak: sanitizeCount(st.bestSafeStreak)
+          },
+          claimedQuests: Array.isArray(p.claimedQuests) ? p.claimedQuests.filter(id => QUESTS.some(q => q.id === id)) : []
+        };
+      } catch {
+        return def;
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    const state = loadState();
+    const params = new URLSearchParams(window.location.search);
+    const isViewMode = params.has('view');
+    let activeTab = 'chars';
+
+    function parseUpgradesParam(raw) {
+      const out = {};
+      if (!raw) return out;
+      raw.split(',').forEach(pair => {
+        const [id, lvlStr] = pair.split(':');
+        const lvl = parseInt(lvlStr, 10);
+        if (ITEM_MAP[id] && lvl >= 1 && lvl <= 3) out[id] = lvl;
+      });
+      return out;
+    }
+
+    function getActiveConfig() {
+      if (isViewMode) {
+        const charRaw = params.get('char') || 'taksa';
+        let hatRaw = params.get('hat') || 'none';
+        if (hatRaw === 'santa') hatRaw = 'santa_hat';
+        const faceRaw = params.get('face') || 'none';
+        const neckRaw = params.get('neck') || 'none';
+        const propRaw = params.get('prop') || 'none';
+        const skinRaw = params.get('skin') || 'normal';
+        const themeRaw = params.get('theme') || 'newyear';
+        const fontRaw = params.get('font') || 'sans';
+        const aurasRaw = params.get('auras') || '';
+        const hasBg = params.has('bg1') && params.has('bg2');
+        return {
+          charType: CHAR_MAP[charRaw] ? charRaw : 'taksa',
+          charColor: sanitizeHex(params.get('color'), CHAR_MAP[CHAR_MAP[charRaw] ? charRaw : 'taksa'].defaultColor),
+          skin: VALID_SKINS.has(skinRaw) ? skinRaw : 'normal',
+          hat: VALID_HATS.has(hatRaw) ? hatRaw : 'none',
+          face: VALID_FACES.has(faceRaw) ? faceRaw : 'none',
+          neck: VALID_NECKS.has(neckRaw) ? neckRaw : 'none',
+          prop: VALID_PROPS.has(propRaw) ? propRaw : 'none',
+          suit: params.get('suit') === '1',
+          auras: aurasRaw ? aurasRaw.split(',').filter(a => VALID_AURAS.has(a)) : [],
+          capColor: sanitizeHex(params.get('cc') || params.get('hatColor'), '#1a1a1a'),
+          scarfColor: sanitizeHex(params.get('sc'), '#e63946'),
+          earmuffsColor: sanitizeHex(params.get('ec'), '#38bdf8'),
+          theme: VALID_THEMES.has(themeRaw) ? themeRaw : 'newyear',
+          useCustomBg: hasBg && !params.has('theme'),
+          bg1: sanitizeHex(params.get('bg1'), '#ff4d6d'),
+          bg2: sanitizeHex(params.get('bg2'), '#5a189a'),
+          font: VALID_FONTS.has(fontRaw) ? fontRaw : 'sans',
+          text: (params.get('text') || 'С днём рождения!').slice(0, 80),
+          upgrades: parseUpgradesParam(params.get('up'))
+        };
+      }
+      return {
+        charType: state.charType,
+        charColor: state.charColor,
+        skin: state.skin,
+        hat: state.hat,
+        face: state.face,
+        neck: state.neck,
+        prop: state.prop,
+        suit: state.suit,
+        auras: state.auras,
+        capColor: state.capColor,
+        scarfColor: state.scarfColor,
+        earmuffsColor: state.earmuffsColor,
+        theme: state.theme,
+        useCustomBg: state.useCustomBg,
+        bg1: state.bg1,
+        bg2: state.bg2,
+        font: state.font,
+        text: state.text,
+        upgrades: state.upgrades
+      };
+    }
+
+    // Рендер объёмных персонажей (SVG)
+    function renderCharBodySVG(type, color, uid, suit) {
+      const dark = adjustColor(color, -46);
+      const light = adjustColor(color, 44);
+      const stroke = '#22181c';
+      const gBody = `g${uid}_b`;
+      const gHead = `g${uid}_h`;
+      const gBelly = `g${uid}_bl`;
+      const gSuit = `g${uid}_su`;
+
+      const defs = `
+        <defs>
+          <radialGradient id="${gBody}" cx="36%" cy="28%" r="74%">
+            <stop offset="0%" stop-color="${light}"/>
+            <stop offset="65%" stop-color="${color}"/>
+            <stop offset="100%" stop-color="${dark}"/>
+          </radialGradient>
+          <radialGradient id="${gHead}" cx="38%" cy="26%" r="72%">
+            <stop offset="0%" stop-color="${light}"/>
+            <stop offset="62%" stop-color="${color}"/>
+            <stop offset="100%" stop-color="${dark}"/>
+          </radialGradient>
+          <linearGradient id="${gBelly}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff8ee" stop-opacity="0.95"/>
+            <stop offset="100%" stop-color="#f1dcc4" stop-opacity="0.9"/>
+          </linearGradient>
+          <linearGradient id="${gSuit}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ef4444"/>
+            <stop offset="60%" stop-color="#d62828"/>
+            <stop offset="100%" stop-color="#991b1b"/>
+          </linearGradient>
+        </defs>`;
+
+      if (type === 'taksa') {
+        const bodyFill = suit ? `url(#${gSuit})` : `url(#${gBody})`;
+        const legFill = suit ? '#c1121f' : dark;
+        return defs + `
+          <ellipse cx="136" cy="208" rx="92" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Виляющий хвост -->
+            <g class="pet-tail right">
+              <path d="M54 148 Q22 128 28 98" stroke="${stroke}" stroke-width="15" fill="none" stroke-linecap="round"/>
+              <path d="M54 148 Q22 128 28 98" stroke="${color}" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <path d="M54 148 Q26 130 28 102" stroke="${light}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.65"/>
+            </g>
+            <!-- Дальние лапки -->
+            <rect x="74" y="166" width="18" height="36" rx="9" fill="${legFill}" stroke="${stroke}" stroke-width="3.6"/>
+            <rect x="156" y="166" width="18" height="36" rx="9" fill="${legFill}" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Вытянутое тело таксы -->
+            <rect x="46" y="128" width="142" height="52" rx="26" fill="${bodyFill}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <path d="M62 174 Q118 184 176 174" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"/>
+              <rect x="108" y="128" width="15" height="52" fill="#18181b"/>
+              <rect x="104" y="146" width="23" height="17" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.5"/>
+              <circle cx="148" cy="154" r="3.4" fill="#ffd166"/>
+              <circle cx="84" cy="154" r="3.4" fill="#ffd166"/>
+              <path d="M166 128 Q182 146 176 170" stroke="#ffffff" stroke-width="11" fill="none" stroke-linecap="round"/>
+            ` : `
+              <path d="M68 171 Q120 182 170 171" stroke="#fff3e0" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.5"/>
+              <path d="M166 130 Q180 148 174 172" stroke="#e63946" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <circle cx="179" cy="168" r="6" fill="#ffd166" stroke="${stroke}" stroke-width="2.4"/>
+            `}
+            <!-- Ближние лапки -->
+            <rect x="60" y="168" width="20" height="38" rx="10" fill="${suit ? '#d62828' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.8"/>
+            <rect x="142" y="168" width="20" height="38" rx="10" fill="${suit ? '#d62828' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.8"/>
+            ${suit ? `<rect x="58" y="191" width="24" height="7" rx="3.5" fill="#fff" stroke="${stroke}" stroke-width="2.2"/><rect x="140" y="191" width="24" height="7" rx="3.5" fill="#fff" stroke="${stroke}" stroke-width="2.2"/>` : ''}
+            <!-- Голова и длинная морда -->
+            <path d="M158 108 C158 76 208 74 218 102 L248 110 C262 114 260 138 242 140 L206 142 C188 150 158 140 158 108 Z"
+                  fill="url(#${gHead})" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Румянец -->
+            <ellipse cx="216" cy="126" rx="8" ry="5" fill="#ff8fab" opacity="0.55"/>
+            <!-- Весёлый язычок -->
+            <path d="M230 138 Q236 154 225 154 Q218 154 220 139 Z" fill="#ff6b81" stroke="${stroke}" stroke-width="2.4"/>
+            <line x1="226" y1="142" x2="225" y2="149" stroke="#d6336c" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Нос с бликом -->
+            <ellipse cx="251" cy="119" rx="9" ry="7" fill="#18181b"/>
+            <ellipse cx="248" cy="116" rx="3" ry="1.8" fill="#ffffff" opacity="0.9"/>
+            <!-- Улыбка -->
+            <path d="M242 132 Q232 140 218 134" stroke="${stroke}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <!-- Длинное висячее ухо -->
+            <path d="M174 98 C148 104 142 156 164 164 C180 169 190 138 186 108 Z"
+                  fill="${dark}" stroke="${stroke}" stroke-width="3.8" stroke-linejoin="round"/>
+            <path d="M168 112 C158 126 157 146 166 154" stroke="${color}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.5"/>
+            <!-- Живой глаз -->
+            <g class="pet-blink">
+              <circle cx="204" cy="108" r="8.5" fill="#18181b"/>
+              <circle cx="207" cy="105" r="3.2" fill="#ffffff"/>
+              <circle cx="201" cy="111" r="1.4" fill="#ffffff"/>
+            </g>
+            <path d="M196 95 Q205 90 213 95" stroke="${stroke}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          </g>`;
+      }
+
+      if (type === 'mops') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="68" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Хвостик-бублик -->
+            <g class="pet-tail">
+              <path d="M188 164 C214 156 216 130 194 130 C184 130 182 143 193 145" stroke="${stroke}" stroke-width="12" fill="none" stroke-linecap="round"/>
+              <path d="M188 164 C214 156 216 130 194 130 C184 130 182 143 193 145" stroke="${color}" stroke-width="6" fill="none" stroke-linecap="round"/>
+            </g>
+            <!-- Тело -->
+            <ellipse cx="140" cy="166" rx="58" ry="42" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="136" width="16" height="68" fill="#fff"/>
+              <path d="M92 188 Q140 206 188 188" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="84" y="166" width="112" height="12" rx="4" fill="#18181b"/>
+              <rect x="128" y="163" width="24" height="18" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.4"/>
+            ` : `<path d="M108 156 Q140 172 172 156" stroke="rgba(0,0,0,0.14)" stroke-width="5" fill="none" stroke-linecap="round"/>`}
+            <!-- Лапки -->
+            <rect x="104" y="176" width="24" height="32" rx="12" fill="${suit ? '#c1121f' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            <rect x="152" y="176" width="24" height="32" rx="12" fill="${suit ? '#c1121f' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            ${suit ? `<rect x="102" y="192" width="28" height="7" rx="3.5" fill="#fff" stroke="${stroke}" stroke-width="2.2"/><rect x="150" y="192" width="28" height="7" rx="3.5" fill="#fff" stroke="${stroke}" stroke-width="2.2"/>` : ''}
+            <!-- Голова -->
+            <ellipse cx="140" cy="102" rx="55" ry="46" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Бархатные тёмные ушки -->
+            <path d="M90 74 C66 84 62 118 82 122 C92 123 96 98 96 84 Z" fill="#2d2624" stroke="${stroke}" stroke-width="3.8"/>
+            <path d="M190 74 C214 84 218 118 198 122 C188 123 184 98 184 84 Z" fill="#2d2624" stroke="${stroke}" stroke-width="3.8"/>
+            <!-- Складочки на лбу -->
+            <path d="M120 72 Q140 65 160 72" stroke="${dark}" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M124 80 Q140 75 156 80" stroke="${dark}" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <!-- Тёмная маска -->
+            <ellipse cx="140" cy="118" rx="30" ry="22" fill="#2d2624"/>
+            <!-- Румянец -->
+            <ellipse cx="102" cy="118" rx="9" ry="5.5" fill="#ff8fab" opacity="0.5"/>
+            <ellipse cx="178" cy="118" rx="9" ry="5.5" fill="#ff8fab" opacity="0.5"/>
+            <!-- Огромные добрые глаза -->
+            <g class="pet-blink">
+              <circle cx="110" cy="99" r="13" fill="#ffffff" stroke="${stroke}" stroke-width="3.2"/>
+              <circle cx="112" cy="99" r="8" fill="#18181b"/>
+              <circle cx="115" cy="95" r="3" fill="#ffffff"/>
+              <circle cx="109" cy="102" r="1.4" fill="#ffffff"/>
+              <circle cx="170" cy="99" r="13" fill="#ffffff" stroke="${stroke}" stroke-width="3.2"/>
+              <circle cx="168" cy="99" r="8" fill="#18181b"/>
+              <circle cx="171" cy="95" r="3" fill="#ffffff"/>
+              <circle cx="165" cy="102" r="1.4" fill="#ffffff"/>
+            </g>
+            <!-- Нос, ротик и язык -->
+            <ellipse cx="140" cy="111" rx="10" ry="7" fill="#121212"/>
+            <ellipse cx="137" cy="108.5" rx="3" ry="1.6" fill="#ffffff" opacity="0.7"/>
+            <path d="M126 123 Q133 130 140 123 Q147 130 154 123" stroke="#111" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M133 126 Q140 142 147 126 Z" fill="#ff6b81" stroke="${stroke}" stroke-width="2.2"/>
+          </g>`;
+      }
+
+      if (type === 'cat') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="64" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Пушистый хвост -->
+            <g class="pet-tail">
+              <path d="M180 176 C224 172 226 124 202 118" stroke="${stroke}" stroke-width="19" fill="none" stroke-linecap="round"/>
+              <path d="M180 176 C224 172 226 124 202 118" stroke="${color}" stroke-width="12" fill="none" stroke-linecap="round"/>
+              <path d="M186 172 C218 166 220 132 204 122" stroke="${light}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.55"/>
+            </g>
+            <!-- Тело -->
+            <ellipse cx="140" cy="168" rx="50" ry="40" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="138" width="16" height="66" fill="#fff"/>
+              <path d="M98 190 Q140 206 182 190" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="92" y="168" width="96" height="11" rx="4" fill="#18181b"/>
+              <rect x="129" y="165" width="22" height="17" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.2"/>
+            ` : `<ellipse cx="140" cy="174" rx="28" ry="26" fill="url(#${gBelly})"/>`}
+            <!-- Лапки -->
+            <ellipse cx="116" cy="202" rx="15" ry="10" fill="${suit ? '#fff' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            <ellipse cx="164" cy="202" rx="15" ry="10" fill="${suit ? '#fff' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Острые ушки -->
+            <polygon points="88,92 84,42 126,68" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="94,84 92,55 116,71" fill="#ff9ebb"/>
+            <polygon points="192,92 196,42 154,68" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+            <polygon points="186,84 188,55 164,71" fill="#ff9ebb"/>
+            <!-- Голова -->
+            <ellipse cx="140" cy="106" rx="52" ry="44" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Полоски на лбу -->
+            <line x1="140" y1="68" x2="140" y2="80" stroke="${dark}" stroke-width="4.5" stroke-linecap="round" opacity="0.65"/>
+            <line x1="126" y1="71" x2="130" y2="81" stroke="${dark}" stroke-width="3.8" stroke-linecap="round" opacity="0.6"/>
+            <line x1="154" y1="71" x2="150" y2="81" stroke="${dark}" stroke-width="3.8" stroke-linecap="round" opacity="0.6"/>
+            <!-- Румянец -->
+            <ellipse cx="104" cy="118" rx="9" ry="5" fill="#ff8fab" opacity="0.55"/>
+            <ellipse cx="176" cy="118" rx="9" ry="5" fill="#ff8fab" opacity="0.55"/>
+            <!-- Изумрудные глаза -->
+            <g class="pet-blink">
+              <ellipse cx="116" cy="103" rx="11" ry="12" fill="#80ed99" stroke="${stroke}" stroke-width="3.2"/>
+              <ellipse cx="116" cy="103" rx="5.2" ry="8.5" fill="#18181b"/>
+              <circle cx="119" cy="98" r="3" fill="#ffffff"/>
+              <circle cx="113" cy="107" r="1.4" fill="#ffffff"/>
+              <ellipse cx="164" cy="103" rx="11" ry="12" fill="#80ed99" stroke="${stroke}" stroke-width="3.2"/>
+              <ellipse cx="164" cy="103" rx="5.2" ry="8.5" fill="#18181b"/>
+              <circle cx="167" cy="98" r="3" fill="#ffffff"/>
+              <circle cx="161" cy="107" r="1.4" fill="#ffffff"/>
+            </g>
+            <!-- Носик и :3 -->
+            <polygon points="133,116 147,116 140,123" fill="#ff7aa2" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M126 127 Q133 134 140 125 Q147 134 154 127" stroke="${stroke}" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <!-- Усы -->
+            <line x1="76" y1="112" x2="104" y2="115" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="74" y1="122" x2="104" y2="122" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="204" y1="112" x2="176" y2="115" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="206" y1="122" x2="176" y2="122" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+          </g>`;
+      }
+
+      if (type === 'corgi') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="68" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Пушистый хвостик-пуговка -->
+            <g class="pet-tail">
+              <circle cx="196" cy="168" r="13" fill="#fff8ee" stroke="${stroke}" stroke-width="3.6"/>
+            </g>
+            <!-- Булочка-тело -->
+            <ellipse cx="140" cy="168" rx="58" ry="40" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="138" width="16" height="66" fill="#fff"/>
+              <path d="M90 190 Q140 206 190 190" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="84" y="168" width="112" height="12" rx="4" fill="#18181b"/>
+              <rect x="128" y="165" width="24" height="18" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.4"/>
+            ` : `<path d="M108 134 C112 192 168 192 172 134 Z" fill="url(#${gBelly})"/>`}
+            <!-- Короткие лапки -->
+            <rect x="102" y="182" width="24" height="26" rx="12" fill="#fff8ee" stroke="${stroke}" stroke-width="3.6"/>
+            <rect x="154" y="182" width="24" height="26" rx="12" fill="#fff8ee" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Большие уши-лопасти -->
+            <path d="M96 92 C72 58 68 38 92 42 C108 44 120 68 122 86 Z" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M94 82 C82 60 80 50 92 52 C100 54 108 68 110 80 Z" fill="#ffb3c6"/>
+            <path d="M184 92 C208 58 212 38 188 42 C172 44 160 68 158 86 Z" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M186 82 C198 60 200 50 188 52 C180 54 172 68 170 80 Z" fill="#ffb3c6"/>
+            <!-- Голова -->
+            <ellipse cx="140" cy="106" rx="54" ry="44" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Белая проточина и мордочка -->
+            <path d="M126 70 Q140 62 154 70 L166 116 Q172 138 140 144 Q108 138 114 116 Z" fill="#fff8ee"/>
+            <ellipse cx="102" cy="120" rx="9" ry="5" fill="#ff8fab" opacity="0.52"/>
+            <ellipse cx="178" cy="120" rx="9" ry="5" fill="#ff8fab" opacity="0.52"/>
+            <!-- Глаза -->
+            <g class="pet-blink">
+              <circle cx="114" cy="102" r="9" fill="#18181b"/>
+              <circle cx="117" cy="99" r="3.2" fill="#fff"/>
+              <circle cx="111" cy="105" r="1.3" fill="#fff"/>
+              <circle cx="166" cy="102" r="9" fill="#18181b"/>
+              <circle cx="169" cy="99" r="3.2" fill="#fff"/>
+              <circle cx="163" cy="105" r="1.3" fill="#fff"/>
+            </g>
+            <!-- Нос и широкая улыбка -->
+            <ellipse cx="140" cy="115" rx="9" ry="6.5" fill="#18181b"/>
+            <ellipse cx="137" cy="113" rx="2.6" ry="1.4" fill="#fff" opacity="0.8"/>
+            <path d="M124 125 Q140 137 156 125" stroke="${stroke}" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M133 128 Q140 143 147 128 Z" fill="#ff6b81" stroke="${stroke}" stroke-width="2.2"/>
+          </g>`;
+      }
+
+      if (type === 'capybara') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="74" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Пухлое уютное тело -->
+            <ellipse cx="140" cy="168" rx="64" ry="40" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="138" width="16" height="66" fill="#fff"/>
+              <path d="M84 190 Q140 206 196 190" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="78" y="168" width="124" height="12" rx="4" fill="#18181b"/>
+              <rect x="128" y="165" width="24" height="18" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.4"/>
+            ` : `<ellipse cx="140" cy="176" rx="40" ry="26" fill="${light}" opacity="0.35"/>`}
+            <!-- Лапки -->
+            <rect x="98" y="182" width="24" height="26" rx="12" fill="${suit ? '#c1121f' : dark}" stroke="${stroke}" stroke-width="3.6"/>
+            <rect x="158" y="182" width="24" height="26" rx="12" fill="${suit ? '#c1121f' : dark}" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Маленькие круглые ушки -->
+            <circle cx="92" cy="84" r="12" fill="${dark}" stroke="${stroke}" stroke-width="3.6"/>
+            <circle cx="188" cy="84" r="12" fill="${dark}" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Широкая милая голова-батончик -->
+            <rect x="86" y="68" width="108" height="82" rx="38" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Тёмная квадратная мордочка -->
+            <rect x="108" y="108" width="64" height="40" rx="20" fill="${dark}" opacity="0.72"/>
+            <!-- Румянец -->
+            <ellipse cx="102" cy="118" rx="9" ry="5" fill="#ff8fab" opacity="0.45"/>
+            <ellipse cx="178" cy="118" rx="9" ry="5" fill="#ff8fab" opacity="0.45"/>
+            <!-- Спокойные дзен-глаза -->
+            <g class="pet-blink">
+              <path d="M108 100 Q116 95 124 100" stroke="${stroke}" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+              <path d="M156 100 Q164 95 172 100" stroke="${stroke}" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+              <circle cx="116" cy="102" r="4" fill="#18181b"/>
+              <circle cx="164" cy="102" r="4" fill="#18181b"/>
+            </g>
+            <!-- Ноздри и милая улыбка -->
+            <ellipse cx="131" cy="122" rx="4" ry="2.8" fill="#18181b"/>
+            <ellipse cx="149" cy="122" rx="4" ry="2.8" fill="#18181b"/>
+            <path d="M140 126 L140 135 M130 136 Q140 142 150 136" stroke="${stroke}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          </g>`;
+      }
+
+      if (type === 'rabbit') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="58" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Пушистый хвостик -->
+            <g class="pet-tail">
+              <circle cx="188" cy="180" r="15" fill="#ffffff" stroke="${stroke}" stroke-width="3.6"/>
+            </g>
+            <!-- Длинные кроличьи ушки -->
+            <path d="M114 82 C100 32 104 12 120 14 C134 16 132 48 128 80 Z" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <path d="M117 70 C110 38 112 24 120 26 C126 28 125 48 122 68 Z" fill="#ffb3c6"/>
+            <path d="M166 82 C180 32 176 12 160 14 C146 16 148 48 152 80 Z" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <path d="M163 70 C170 38 168 24 160 26 C154 28 155 48 158 68 Z" fill="#ffb3c6"/>
+            <!-- Тело -->
+            <ellipse cx="140" cy="170" rx="48" ry="38" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="140" width="16" height="64" fill="#fff"/>
+              <path d="M98 192 Q140 206 182 192" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="94" y="170" width="92" height="11" rx="4" fill="#18181b"/>
+              <rect x="129" y="167" width="22" height="17" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.2"/>
+            ` : `<ellipse cx="140" cy="176" rx="28" ry="26" fill="#fff" opacity="0.72"/>`}
+            <!-- Лапки -->
+            <ellipse cx="116" cy="202" rx="16" ry="10" fill="${suit ? '#fff' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            <ellipse cx="164" cy="202" rx="16" ry="10" fill="${suit ? '#fff' : `url(#${gBody})`}" stroke="${stroke}" stroke-width="3.6"/>
+            <!-- Голова -->
+            <ellipse cx="140" cy="110" rx="50" ry="42" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Румянец -->
+            <ellipse cx="104" cy="122" rx="10" ry="6" fill="#ff8fab" opacity="0.58"/>
+            <ellipse cx="176" cy="122" rx="10" ry="6" fill="#ff8fab" opacity="0.58"/>
+            <!-- Глаза -->
+            <g class="pet-blink">
+              <circle cx="116" cy="107" r="9.5" fill="#18181b"/>
+              <circle cx="119" cy="103" r="3.4" fill="#fff"/>
+              <circle cx="113" cy="111" r="1.4" fill="#fff"/>
+              <circle cx="164" cy="107" r="9.5" fill="#18181b"/>
+              <circle cx="167" cy="103" r="3.4" fill="#fff"/>
+              <circle cx="161" cy="111" r="1.4" fill="#fff"/>
+            </g>
+            <!-- Носик и зубки -->
+            <polygon points="134,119 146,119 140,126" fill="#ff8fab" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M128 130 Q134 136 140 128 Q146 136 152 130" stroke="${stroke}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <rect x="135" y="130" width="5" height="6" rx="1" fill="#fff" stroke="${stroke}" stroke-width="1.5"/>
+            <rect x="140" y="130" width="5" height="6" rx="1" fill="#fff" stroke="${stroke}" stroke-width="1.5"/>
+          </g>`;
+      }
+
+      if (type === 'raccoon') {
+        return defs + `
+          <ellipse cx="140" cy="208" rx="64" ry="11" fill="rgba(0,0,0,0.26)"/>
+          <g class="pet-bob">
+            <!-- Полосатый хвост -->
+            <g class="pet-tail">
+              <path d="M180 178 C222 174 232 134 214 118" stroke="${stroke}" stroke-width="24" fill="none" stroke-linecap="round"/>
+              <path d="M180 178 C222 174 232 134 214 118" stroke="${color}" stroke-width="16" fill="none" stroke-linecap="round"/>
+              <path d="M198 172 L208 160" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+              <path d="M214 152 L222 140" stroke="#1e293b" stroke-width="7" stroke-linecap="round"/>
+            </g>
+            <!-- Тело -->
+            <ellipse cx="140" cy="168" rx="52" ry="40" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+            ${suit ? `
+              <rect x="132" y="138" width="16" height="66" fill="#fff"/>
+              <path d="M96 190 Q140 206 184 190" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+              <rect x="90" y="168" width="100" height="11" rx="4" fill="#18181b"/>
+              <rect x="129" y="165" width="22" height="17" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.2"/>
+            ` : `<ellipse cx="140" cy="174" rx="30" ry="26" fill="#e2e8f0"/>`}
+            <!-- Лапки -->
+            <ellipse cx="116" cy="202" rx="15" ry="10" fill="${suit ? '#fff' : '#1e293b'}" stroke="${stroke}" stroke-width="3.4"/>
+            <ellipse cx="164" cy="202" rx="15" ry="10" fill="${suit ? '#fff' : '#1e293b'}" stroke="${stroke}" stroke-width="3.4"/>
+            <!-- Ушки енота -->
+            <polygon points="88,92 84,48 124,68" fill="#1e293b" stroke="${stroke}" stroke-width="3.8" stroke-linejoin="round"/>
+            <polygon points="94,82 92,58 114,70" fill="#f1f5f9"/>
+            <polygon points="192,92 196,48 156,68" fill="#1e293b" stroke="${stroke}" stroke-width="3.8" stroke-linejoin="round"/>
+            <polygon points="186,82 188,58 166,70" fill="#f1f5f9"/>
+            <!-- Голова -->
+            <ellipse cx="140" cy="106" rx="54" ry="44" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+            <!-- Светлые щёчки -->
+            <ellipse cx="104" cy="122" rx="22" ry="16" fill="#f8fafc"/>
+            <ellipse cx="176" cy="122" rx="22" ry="16" fill="#f8fafc"/>
+            <!-- Тёмная маска разбойника -->
+            <ellipse cx="114" cy="104" rx="21" ry="15" fill="#1e293b"/>
+            <ellipse cx="166" cy="104" rx="21" ry="15" fill="#1e293b"/>
+            <!-- Глазки -->
+            <g class="pet-blink">
+              <circle cx="116" cy="103" r="8.5" fill="#ffffff"/>
+              <circle cx="118" cy="103" r="5" fill="#111827"/>
+              <circle cx="120" cy="100" r="2.2" fill="#ffffff"/>
+              <circle cx="164" cy="103" r="8.5" fill="#ffffff"/>
+              <circle cx="162" cy="103" r="5" fill="#111827"/>
+              <circle cx="164" cy="100" r="2.2" fill="#ffffff"/>
+            </g>
+            <!-- Светлая мордочка и нос -->
+            <ellipse cx="140" cy="122" rx="18" ry="14" fill="#f8fafc"/>
+            <ellipse cx="140" cy="117" rx="8" ry="5.5" fill="#18181b"/>
+            <path d="M130 127 Q140 134 150 127" stroke="${stroke}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          </g>`;
+      }
+
+      // Панда
+      return defs + `
+        <ellipse cx="140" cy="208" rx="68" ry="11" fill="rgba(0,0,0,0.26)"/>
+        <g class="pet-bob">
+          <!-- Тело панды -->
+          <ellipse cx="140" cy="168" rx="56" ry="40" fill="${suit ? `url(#${gSuit})` : `url(#${gBody})`}" stroke="${stroke}" stroke-width="4"/>
+          ${suit ? `
+            <rect x="132" y="138" width="16" height="66" fill="#fff"/>
+            <path d="M92 190 Q140 206 188 190" stroke="#fff" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <rect x="86" y="168" width="108" height="12" rx="4" fill="#18181b"/>
+            <rect x="128" y="165" width="24" height="18" rx="3" fill="#18181b" stroke="#ffd166" stroke-width="3.4"/>
+          ` : `
+            <path d="M90 144 Q140 166 190 144 Q194 128 140 130 Q86 128 90 144 Z" fill="#18181b"/>
+          `}
+          <!-- Тёмные лапки -->
+          <ellipse cx="110" cy="198" rx="19" ry="13" fill="#18181b" stroke="${stroke}" stroke-width="3.2"/>
+          <ellipse cx="170" cy="198" rx="19" ry="13" fill="#18181b" stroke="${stroke}" stroke-width="3.2"/>
+          <circle cx="110" cy="200" r="6" fill="#475569" opacity="0.5"/>
+          <circle cx="170" cy="200" r="6" fill="#475569" opacity="0.5"/>
+          <!-- Круглые чёрные ушки -->
+          <circle cx="94" cy="68" r="19" fill="#18181b" stroke="${stroke}" stroke-width="3.4"/>
+          <circle cx="186" cy="68" r="19" fill="#18181b" stroke="${stroke}" stroke-width="3.4"/>
+          <!-- Голова -->
+          <ellipse cx="140" cy="106" rx="56" ry="46" fill="url(#${gHead})" stroke="${stroke}" stroke-width="4"/>
+          <!-- Чёрные пятна вокруг глаз -->
+          <ellipse cx="114" cy="104" rx="18" ry="14" transform="rotate(-14 114 104)" fill="#18181b"/>
+          <ellipse cx="166" cy="104" rx="18" ry="14" transform="rotate(14 166 104)" fill="#18181b"/>
+          <!-- Румянец -->
+          <ellipse cx="98" cy="124" rx="9" ry="5.5" fill="#ff8fab" opacity="0.55"/>
+          <ellipse cx="182" cy="124" rx="9" ry="5.5" fill="#ff8fab" opacity="0.55"/>
+          <!-- Глазки -->
+          <g class="pet-blink">
+            <circle cx="115" cy="103" r="8" fill="#ffffff"/>
+            <circle cx="117" cy="103" r="4.8" fill="#111827"/>
+            <circle cx="119" cy="100" r="2.2" fill="#ffffff"/>
+            <circle cx="165" cy="103" r="8" fill="#ffffff"/>
+            <circle cx="163" cy="103" r="4.8" fill="#111827"/>
+            <circle cx="165" cy="100" r="2.2" fill="#ffffff"/>
+          </g>
+          <!-- Носик и улыбка -->
+          <ellipse cx="140" cy="118" rx="9" ry="6" fill="#18181b"/>
+          <path d="M128 128 Q140 137 152 128" stroke="${stroke}" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+        </g>`;
+    }
+
+    // Аксессуары с учётом уровня прокачки (1..3) и якорей персонажа
+    function renderHatSVG(cfg, a) {
+      const id = cfg.hat;
+      if (id === 'none') return '';
+      const lvl = Math.max(1, Math.min(3, cfg.upgrades[id] || 1));
+      const { hx, hy, hw } = a;
+      const s = hw / 82;
+      const transform = `translate(${hx}, ${hy}) scale(${s.toFixed(3)})`;
+
+      if (id === 'cap') {
+        const c = cfg.capColor;
+        const shade = isLightHex(c) ? 'rgba(0,0,0,0.22)' : 'rgba(255,255,255,0.28)';
+        return `<g transform="${transform}">
+          <path d="M-38 8 C-38 -24 38 -24 38 8 Z" fill="${c}" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M-12 -14 C-16 -6 -16 2 -16 7" stroke="${shade}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M12 -14 C16 -6 16 2 16 7" stroke="${shade}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle cx="0" cy="-16" r="3.6" fill="${c}" stroke="#111" stroke-width="2.2"/>
+          <path d="M-40 8 Q0 -2 40 8 Q0 20 -40 8 Z" fill="${c}" stroke="#111" stroke-width="3.2" stroke-linejoin="round"/>
+          ${lvl >= 2 ? `<circle cx="0" cy="-4" r="5" fill="#ffd166" stroke="#111" stroke-width="1.6"/>` : ''}
+          ${lvl >= 3 ? `<path d="M-38 8 Q0 -1 38 8" stroke="#22d3ee" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ''}
+        </g>`;
+      }
+
+      if (id === 'santa_hat') {
+        return `<g transform="${transform}">
+          <path d="M-34 8 C-28 -28 12 -36 34 -16 C42 -8 45 2 44 10 L32 10 C31 0 25 -6 18 -1 C22 2 24 6 26 8 Z"
+                fill="#d62828" stroke="#1a1a1a" stroke-width="3.2" stroke-linejoin="round"/>
+          ${lvl >= 2 ? `<path d="M-24 2 C-16 -20 12 -24 28 -10" stroke="#ffd166" stroke-width="2.5" fill="none" stroke-dasharray="4 3"/>` : ''}
+          <path d="M-38 8 C-14 -4 14 -4 38 8 C42 13 37 20 28 18 C10 12 -10 12 -28 18 C-37 20 -42 13 -38 8 Z"
+                fill="#ffffff" stroke="#1a1a1a" stroke-width="3"/>
+          <circle cx="42" cy="11" r="8.5" fill="#ffffff" stroke="#1a1a1a" stroke-width="2.8"/>
+          ${lvl >= 3 ? `<text x="-20" y="-22" font-size="14" fill="#ffe066">★</text><text x="20" y="-24" font-size="12" fill="#e0f2fe">✦</text>` : ''}
+        </g>`;
+      }
+
+      if (id === 'antlers') {
+        return `<g transform="${transform}">
+          <path d="M-24 8 C-34 -8 -44 -20 -48 -36 M-38 -14 L-26 -24 M-44 -26 L-56 -24"
+                stroke="#6c3d1e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M24 8 C34 -8 44 -20 48 -36 M38 -14 L26 -24 M44 -26 L56 -24"
+                stroke="#6c3d1e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Красная гирлянда -->
+          <path d="M-38 -14 Q0 0 38 -14" stroke="#14532d" stroke-width="2.6" fill="none"/>
+          <circle cx="-22" cy="-9" r="${lvl >= 2 ? 5.2 : 4.2}" fill="#ff4d6d"/>
+          <circle cx="0" cy="-5" r="${lvl >= 2 ? 5.2 : 4.2}" fill="${lvl >= 3 ? '#ffd166' : '#ff4d6d'}"/>
+          <circle cx="22" cy="-9" r="${lvl >= 2 ? 5.2 : 4.2}" fill="#ff4d6d"/>
+          ${lvl >= 3 ? `<circle cx="-38" cy="-16" r="4.2" fill="#22d3ee"/><circle cx="38" cy="-16" r="4.2" fill="#22d3ee"/>` : ''}
+        </g>`;
+      }
+
+      if (id === 'tangerine') {
+        return `<g transform="${transform}">
+          <ellipse cx="0" cy="0" rx="17" ry="13" fill="#ff8c1a" stroke="#1a1a1a" stroke-width="2.8"/>
+          <ellipse cx="-5" cy="-4" rx="5" ry="3" fill="#ffd280" opacity="0.75"/>
+          <path d="M0 -12 C2 -22 14 -24 16 -14 C10 -12 4 -10 0 -12 Z" fill="#2d9e49" stroke="#1a1a1a" stroke-width="2"/>
+          ${lvl >= 2 ? `<circle cx="9" cy="-4" r="2.2" fill="#fff3bf"/>` : ''}
+          ${lvl >= 3 ? `<ellipse cx="-22" cy="4" rx="11" ry="8.5" fill="#fb8500" stroke="#1a1a1a" stroke-width="2.4"/><path d="M-22 -4 C-20 -10 -14 -10 -13 -5 Z" fill="#2d9e49"/>` : ''}
+        </g>`;
+      }
+
+      if (id === 'crown') {
+        return `<g transform="${transform}" class="${lvl >= 3 ? 'aura-float' : ''}">
+          ${lvl >= 3 ? `<circle cx="0" cy="-12" r="34" fill="rgba(255,215,0,0.18)"/>` : ''}
+          <polygon points="-28,8 -32,-22 -12,-6 0,-28 12,-6 32,-22 28,8"
+                   fill="#ffd43b" stroke="#7c4a00" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="-28" y="2" width="56" height="8" rx="3" fill="#f59f00" stroke="#7c4a00" stroke-width="2.4"/>
+          ${lvl >= 2 ? `<circle cx="-12" cy="6" r="3" fill="#ef4444"/><circle cx="0" cy="6" r="3.4" fill="#38bdf8"/><circle cx="12" cy="6" r="3" fill="#ef4444"/>` : ''}
+          ${lvl >= 3 ? `<circle cx="0" cy="-30" r="4.5" fill="#fff3bf"/><text x="-38" y="-26" font-size="12" fill="#ffe066">✦</text><text x="28" y="-26" font-size="12" fill="#ffe066">✦</text>` : ''}
+        </g>`;
+      }
+
+      if (id === 'earmuffs') {
+        const c = cfg.earmuffsColor;
+        return `<g transform="${transform}">
+          <path d="M-44 36 C-48 -28 48 -28 44 36" stroke="#1e293b" stroke-width="6.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="-44" cy="40" rx="13" ry="18" fill="${c}" stroke="#111" stroke-width="3"/>
+          <ellipse cx="44" cy="40" rx="13" ry="18" fill="${c}" stroke="#111" stroke-width="3"/>
+          ${lvl >= 2 ? `<ellipse cx="-40" cy="40" rx="6" ry="14" fill="#fff" opacity="0.9"/><ellipse cx="40" cy="40" rx="6" ry="14" fill="#fff" opacity="0.9"/>` : ''}
+          ${lvl >= 3 ? `<text x="-58" y="16" font-size="14" fill="#ffe066">♪</text><text x="48" y="14" font-size="14" fill="#ffe066">♫</text>` : ''}
+        </g>`;
+      }
+
+      if (id === 'halo') {
+        return `<g transform="${transform}" class="aura-float">
+          ${lvl >= 3 ? `<ellipse cx="0" cy="-16" rx="34" ry="11" fill="none" stroke="#fff3bf" stroke-width="2" opacity="0.65"/>` : ''}
+          <ellipse cx="0" cy="-16" rx="26" ry="8" fill="none" stroke="${lvl >= 2 ? '#ffe066' : '#ffd43b'}" stroke-width="5.5"/>
+          <ellipse cx="0" cy="-16" rx="26" ry="8" fill="none" stroke="#fff9db" stroke-width="2"/>
+          ${lvl >= 3 ? `<text x="-34" y="-12" font-size="11" fill="#fff9db">✦</text><text x="26" y="-22" font-size="12" fill="#fff9db">✦</text>` : ''}
+        </g>`;
+      }
+
+      // horns
+      return `<g transform="${transform}">
+        <path d="M-24 6 C-34 -8 -36 -22 -24 -26 C-22 -14 -14 -6 -10 4 Z" fill="#dc2626" stroke="#1a1a1a" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M24 6 C34 -8 36 -22 24 -26 C22 -14 14 -6 10 4 Z" fill="#dc2626" stroke="#1a1a1a" stroke-width="2.8" stroke-linejoin="round"/>
+        ${lvl >= 2 ? `<path d="M-24 -6 L-26 -18" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/><path d="M24 -6 L26 -18" stroke="#fca5a5" stroke-width="2" stroke-linecap="round"/>` : ''}
+        ${lvl >= 3 ? `<ellipse cx="-24" cy="-22" rx="6" ry="4" fill="#fb923c" opacity="0.7"/><ellipse cx="24" cy="-22" rx="6" ry="4" fill="#fb923c" opacity="0.7"/>` : ''}
+      </g>`;
+    }
+
+    function renderFaceSVG(cfg, a) {
+      const id = cfg.face;
+      if (id === 'none') return '';
+      const lvl = Math.max(1, Math.min(3, cfg.upgrades[id] || 1));
+      const { fx, fy, fw } = a;
+      const s = fw / 60;
+      const transform = `translate(${fx}, ${fy}) scale(${s.toFixed(3)})`;
+
+      if (id === 'pixel_glasses') {
+        const frame = lvl >= 3 ? '#ffd43b' : '#09090b';
+        return `<g transform="${transform}">
+          <rect x="-42" y="-8" width="84" height="5" fill="${frame}"/>
+          <rect x="-38" y="-3" width="32" height="14" fill="#09090b" stroke="${frame}" stroke-width="2"/>
+          <rect x="6" y="-3" width="32" height="14" fill="#09090b" stroke="${frame}" stroke-width="2"/>
+          ${lvl >= 2 ? `<rect x="-32" y="0" width="5" height="5" fill="#fff" opacity="0.85"/><rect x="12" y="0" width="5" height="5" fill="#fff" opacity="0.85"/>` : ''}
+        </g>`;
+      }
+      if (id === 'round_glasses') {
+        const strokeCol = lvl >= 2 ? '#ffd166' : '#1e293b';
+        return `<g transform="${transform}">
+          <circle cx="-22" cy="0" r="14" fill="rgba(186,230,253,0.28)" stroke="${strokeCol}" stroke-width="3.6"/>
+          <circle cx="22" cy="0" r="14" fill="rgba(186,230,253,0.28)" stroke="${strokeCol}" stroke-width="3.6"/>
+          <path d="M-8 0 Q0 -4 8 0" stroke="${strokeCol}" stroke-width="3.4" fill="none"/>
+          ${lvl >= 3 ? `<text x="-27" y="4" font-size="10" fill="#fff">✦</text><text x="17" y="4" font-size="10" fill="#fff">✦</text>` : ''}
+        </g>`;
+      }
+      if (id === 'heart_glasses') {
+        return `<g transform="${transform}">
+          <path d="M-22 12 C-38 2 -38 -14 -24 -12 C-20 -11 -22 -5 -22 -5 C-22 -5 -20 -11 -16 -12 C-6 -14 -6 2 -22 12 Z" fill="rgba(255,77,109,0.75)" stroke="#fff" stroke-width="2.4"/>
+          <path d="M22 12 C6 2 6 -14 20 -12 C24 -11 22 -5 22 -5 C22 -5 24 -11 28 -12 C38 -14 38 2 22 12 Z" fill="rgba(255,77,109,0.75)" stroke="#fff" stroke-width="2.4"/>
+          <line x1="-8" y1="-2" x2="8" y2="-2" stroke="#fff" stroke-width="2.6"/>
+          ${lvl >= 2 ? `<circle cx="-27" cy="-4" r="2.2" fill="#fff"/><circle cx="17" cy="-4" r="2.2" fill="#fff"/>` : ''}
+          ${lvl >= 3 ? `<text x="-4" y="-12" font-size="12" fill="#ff8fab">♥</text>` : ''}
+        </g>`;
+      }
+      // mustache
+      const col = lvl >= 3 ? '#d4a017' : '#2d2624';
+      return `<g transform="translate(${fx}, ${fy + 22 * s}) scale(${s.toFixed(3)})">
+        <path d="M0 0 C-10 -10 -28 -6 -30 4 C-18 10 -6 6 0 2 C6 6 18 10 30 4 C28 -6 10 -10 0 0 Z" fill="${col}" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+        ${lvl >= 2 ? `<path d="M-28 2 Q-35 0 -33 -8 M28 2 Q35 0 33 -8" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round"/>` : ''}
+      </g>`;
+    }
+
+    function renderNeckSVG(cfg, a) {
+      const id = cfg.neck;
+      if (id === 'none') return '';
+      const lvl = Math.max(1, Math.min(3, cfg.upgrades[id] || 1));
+      const { nx, ny, nw } = a;
+      const s = nw / 66;
+      const transform = `translate(${nx}, ${ny}) scale(${s.toFixed(3)})`;
+
+      if (id === 'scarf') {
+        const c = cfg.scarfColor;
+        const stripe = isLightHex(c) ? '#1e293b' : '#ffffff';
+        return `<g transform="${transform}">
+          <path d="M-38 0 Q0 18 38 0 L34 15 Q0 30 -34 15 Z" fill="${c}" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M10 12 L28 10 L32 42 L14 44 Z" fill="${c}" stroke="#111" stroke-width="2.8" stroke-linejoin="round"/>
+          ${lvl >= 2 ? `<line x1="-28" y1="8" x2="28" y2="8" stroke="${stripe}" stroke-width="3" stroke-dasharray="6 5"/><line x1="12" y1="24" x2="30" y2="22" stroke="${stripe}" stroke-width="3"/>` : ''}
+          ${lvl >= 3 ? `<line x1="16" y1="44" x2="15" y2="52" stroke="${stripe}" stroke-width="2.4"/><line x1="23" y1="44" x2="23" y2="52" stroke="${stripe}" stroke-width="2.4"/><line x1="30" y1="42" x2="31" y2="50" stroke="${stripe}" stroke-width="2.4"/>` : ''}
+        </g>`;
+      }
+      if (id === 'bowtie') {
+        return `<g transform="${transform}">
+          <polygon points="-22,-4 0,6 -22,16" fill="#e63946" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+          <polygon points="22,-4 0,6 22,16" fill="#e63946" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="0" cy="6" r="6" fill="${lvl >= 3 ? '#ffd43b' : '#ff4d6d'}" stroke="#111" stroke-width="2.4"/>
+          ${lvl >= 2 ? `<circle cx="-12" cy="4" r="2" fill="#fff" opacity="0.8"/><circle cx="12" cy="4" r="2" fill="#fff" opacity="0.8"/>` : ''}
+        </g>`;
+      }
+      // gold_chain
+      return `<g transform="${transform}">
+        <path d="M-30 2 Q0 28 30 2" stroke="#92400e" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <path d="M-30 2 Q0 28 30 2" stroke="#ffd43b" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-dasharray="6 3"/>
+        ${lvl >= 2 ? `<circle cx="0" cy="24" r="9" fill="#ffd43b" stroke="#92400e" stroke-width="2.4"/><text x="-5" y="28" font-size="11" font-weight="900" fill="#7c2d12">$</text>` : ''}
+        ${lvl >= 3 ? `<text x="-16" y="34" font-size="11" fill="#fff9db">✦</text><text x="9" y="34" font-size="11" fill="#fff9db">✦</text>` : ''}
+      </g>`;
+    }
+
+    function renderPropSVG(cfg, a) {
+      const id = cfg.prop;
+      if (id === 'none') return '';
+      const lvl = Math.max(1, Math.min(3, cfg.upgrades[id] || 1));
+      const { sx, sy } = a;
+
+      if (id === 'gift_bag') {
+        return `<g transform="translate(${sx}, ${sy})">
+          <ellipse cx="0" cy="0" rx="26" ry="6" fill="rgba(0,0,0,0.22)"/>
+          <path d="M-20 -4 C-24 -28 -14 -40 -6 -42 L6 -42 C14 -40 24 -28 20 -4 Z" fill="#d62828" stroke="#1a1a1a" stroke-width="2.8"/>
+          <path d="M-10 -42 L-14 -52 L0 -46 L14 -52 L10 -42 Z" fill="#d62828" stroke="#1a1a1a" stroke-width="2.4"/>
+          <line x1="-10" y1="-41" x2="10" y2="-41" stroke="#ffd43b" stroke-width="4" stroke-linecap="round"/>
+          ${lvl >= 2 ? `<rect x="-32" y="-18" width="18" height="16" rx="2" fill="#38bdf8" stroke="#111" stroke-width="2"/><line x1="-23" y1="-18" x2="-23" y2="-2" stroke="#ffd166" stroke-width="3"/>` : ''}
+          ${lvl >= 3 ? `<text x="14" y="-44" font-size="14" fill="#ffe066">✦</text><text x="-30" y="-32" font-size="11" fill="#ffe066">★</text>` : ''}
+        </g>`;
+      }
+      // mini_tree
+      return `<g transform="translate(${sx}, ${sy})">
+        <ellipse cx="0" cy="0" rx="24" ry="6" fill="rgba(0,0,0,0.22)"/>
+        <rect x="-5" y="-12" width="10" height="12" rx="2" fill="#6c3d1e" stroke="#1a1a1a" stroke-width="2.2"/>
+        <polygon points="-24,-10 0,-36 24,-10" fill="#15803d" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="-19,-26 0,-52 19,-26" fill="#16a34a" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+        <polygon points="-13,-42 0,-64 13,-42" fill="#22c55e" stroke="#111" stroke-width="2.4" stroke-linejoin="round"/>
+        ${lvl >= 2 ? `<circle cx="-8" cy="-18" r="3.2" fill="#ff4d6d"/><circle cx="7" cy="-28" r="3.2" fill="#ffd43b"/><circle cx="-5" cy="-42" r="2.8" fill="#38bdf8"/>` : ''}
+        ${lvl >= 3 ? `<polygon points="0,-74 3,-66 11,-66 5,-61 7,-53 0,-58 -7,-53 -5,-61 -11,-66 -3,-66" fill="#ffd43b" stroke="#92400e" stroke-width="1.4"/>` : ''}
+      </g>`;
+    }
+
+    function getCharacterSVG(cfg, width = 280, height = 240) {
+      svgUid += 1;
+      const charObj = CHAR_MAP[cfg.charType] || CHARACTERS[0];
+      const a = charObj.anchors;
+      return `<svg viewBox="0 0 280 240" width="${width}" height="${height}">
+        ${renderCharBodySVG(charObj.id, cfg.charColor, svgUid, cfg.suit)}
+        ${renderNeckSVG(cfg, a)}
+        ${renderFaceSVG(cfg, a)}
+        ${renderHatSVG(cfg, a)}
+        ${renderPropSVG(cfg, a)}
+      </svg>`;
+    }
+
+    function getItemPreviewSVG(item) {
+      const dummyCfg = {
+        hat: item.slot === 'hat' ? item.id : 'none',
+        face: item.slot === 'face' ? item.id : 'none',
+        neck: item.slot === 'neck' ? item.id : 'none',
+        prop: item.slot === 'prop' ? item.id : 'none',
+        capColor: state.capColor,
+        scarfColor: state.scarfColor,
+        earmuffsColor: state.earmuffsColor,
+        upgrades: { [item.id]: state.upgrades[item.id] || 1 }
+      };
+      const anchor = { hx: 42, hy: 38, hw: 76, fx: 42, fy: 30, fw: 54, nx: 42, ny: 20, nw: 60, sx: 42, sy: 60 };
+      if (item.slot === 'hat') return `<svg viewBox="0 0 84 66" width="60" height="48">${renderHatSVG(dummyCfg, anchor)}</svg>`;
+      if (item.slot === 'face') return `<svg viewBox="0 0 84 66" width="60" height="48">${renderFaceSVG(dummyCfg, anchor)}</svg>`;
+      if (item.slot === 'neck') return `<svg viewBox="0 0 84 66" width="60" height="48">${renderNeckSVG(dummyCfg, anchor)}</svg>`;
+      if (item.slot === 'prop') return `<svg viewBox="0 0 84 78" width="58" height="50">${renderPropSVG(dummyCfg, { sx: 42, sy: 72 })}</svg>`;
+      if (item.id === 'santa_suit') return `<svg viewBox="0 0 64 56" width="54" height="48"><path d="M16 14 L24 9 L40 9 L48 14 L56 26 L47 31 L43 24 L43 46 L21 46 L21 24 L17 31 L8 26 Z" fill="#d62828" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><rect x="29" y="13" width="6" height="32" fill="#fff"/><rect x="20" y="29" width="24" height="6" fill="#18181b"/><rect x="28" y="27" width="8" height="10" rx="1.5" fill="none" stroke="#ffd43b" stroke-width="2.4"/></svg>`;
+      if (item.id === 'snow') return `<span style="font-size:28px">❄️</span>`;
+      if (item.id === 'hearts') return `<span style="font-size:28px">💖</span>`;
+      if (item.id === 'sparkles') return `<span style="font-size:28px">✨</span>`;
+      if (item.id === 'rainbow_aura') return `<span style="font-size:28px">🌈</span>`;
+      if (item.id === 'skin_gold') return `<span style="font-size:28px">🥇</span>`;
+      if (item.id === 'skin_rainbow') return `<span style="font-size:28px">🦄</span>`;
+      return `<span style="font-size:26px">🎁</span>`;
+    }
+
+    // DOM ссылки
+    const appShell = document.getElementById('app-shell');
+    const stageArena = document.getElementById('stage-arena');
+    const charBox = document.getElementById('char-box');
+    const charFxLayer = document.getElementById('char-fx-layer');
+    const introBoom = document.getElementById('intro-boom');
+    const greetingText = document.getElementById('greeting-text');
+    const stageBadges = document.getElementById('stage-badges');
+    const pageTitle = document.getElementById('page-title');
+    const stageSub = document.getElementById('stage-sub');
+    const builderPanel = document.getElementById('builder-panel');
+    const makeOwnBtn = document.getElementById('make-own-btn');
+    const tabContent = document.getElementById('tab-content');
+    const ambientLayer = document.getElementById('ambient-layer');
+
+    const coinCounter = document.getElementById('coin-counter');
+    const nyanCoinsEl = document.getElementById('nyan-coins');
+    const soundBtn = document.getElementById('sound-toggle-btn');
+    const themeSelect = document.getElementById('theme-select');
+    const questsBtn = document.getElementById('open-quests-btn');
+    const questsModal = document.getElementById('quests-modal');
+    const closeQuestsBtn = document.getElementById('close-quests-btn');
+    const questsList = document.getElementById('quests-list');
+    const questsSummary = document.getElementById('quests-summary');
+    const questsBadge = document.getElementById('quests-badge');
+    const goldenTimerEl = document.getElementById('golden-timer');
+
+    document.getElementById('hud-coin-icon').innerHTML = getCoinSVG(22);
+    document.getElementById('quests-title-coin').innerHTML = getCoinSVG(22);
+
+    // Фоновые частицы под тему
+    function renderAmbientParticles(theme) {
+      ambientLayer.innerHTML = '';
+      const count = theme === 'newyear' ? 28 : 20;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'ambient-p' + (theme === 'cyber' ? ' star' : '');
+        const size = theme === 'newyear' ? (3 + Math.random() * 5) : (4 + Math.random() * 5);
+        el.style.width = size + 'px';
+        el.style.height = size + 'px';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.animationDuration = (7 + Math.random() * 9) + 's';
+        el.style.animationDelay = (-Math.random() * 14) + 's';
+        if (theme === 'newyear') el.style.background = i % 5 === 0 ? '#ffd166' : '#ffffff';
+        else if (theme === 'cyber') el.style.background = i % 2 === 0 ? '#22d3ee' : '#f472b6';
+        else el.style.background = i % 2 === 0 ? '#ffffff' : '#fb923c';
+        ambientLayer.appendChild(el);
+      }
+    }
+
+    // Эффекты/ауры вокруг персонажа
+    function renderStageAuraEffects(cfg) {
+      charFxLayer.innerHTML = '';
+      stageArena.classList.toggle('aura-rainbow', cfg.auras.includes('rainbow_aura'));
+
+      if (cfg.auras.includes('snow')) {
+        const lvl = cfg.upgrades.snow || 1;
+        const n = lvl === 3 ? 22 : lvl === 2 ? 15 : 9;
+        for (let i = 0; i < n; i++) {
+          const s = document.createElement('div');
+          s.className = 'fx-snow';
+          const sz = (lvl >= 3 ? 4 : 3) + Math.random() * 4;
+          s.style.width = sz + 'px';
+          s.style.height = sz + 'px';
+          s.style.left = Math.random() * 96 + '%';
+          s.style.animationDuration = (2.6 + Math.random() * 2.8) + 's';
+          s.style.animationDelay = (-Math.random() * 4) + 's';
+          charFxLayer.appendChild(s);
+        }
+      }
+
+      if (cfg.auras.includes('hearts')) {
+        const lvl = cfg.upgrades.hearts || 1;
+        const n = lvl === 3 ? 12 : lvl === 2 ? 8 : 5;
+        for (let i = 0; i < n; i++) {
+          const h = document.createElement('span');
+          h.className = 'fx-heart';
+          h.textContent = lvl >= 3 && i % 3 === 0 ? '💛' : '♥';
+          h.style.left = (8 + Math.random() * 84) + '%';
+          h.style.animationDuration = (2.8 + Math.random() * 2.2) + 's';
+          h.style.animationDelay = (-Math.random() * 4) + 's';
+          charFxLayer.appendChild(h);
+        }
+      }
+
+      if (cfg.auras.includes('sparkles')) {
+        const lvl = cfg.upgrades.sparkles || 1;
+        const n = lvl === 3 ? 16 : lvl === 2 ? 11 : 7;
+        for (let i = 0; i < n; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'fx-sparkle';
+          sp.textContent = i % 2 === 0 ? '✦' : '★';
+          sp.style.left = (6 + Math.random() * 88) + '%';
+          sp.style.top = (6 + Math.random() * 84) + '%';
+          sp.style.fontSize = (lvl >= 2 ? 14 : 11) + Math.random() * 8 + 'px';
+          sp.style.animationDuration = (1.3 + Math.random() * 1.4) + 's';
+          sp.style.animationDelay = (-Math.random() * 2) + 's';
+          charFxLayer.appendChild(sp);
+        }
+      }
+    }
+
+    function applyThemeAndBg(cfg) {
+      document.body.dataset.theme = cfg.theme;
+      if (cfg.useCustomBg) {
+        document.body.classList.add('custom-bg');
+        document.body.style.background = `linear-gradient(135deg, ${cfg.bg1}, ${cfg.bg2})`;
+      } else {
+        document.body.classList.remove('custom-bg');
+        document.body.style.background = '';
+      }
+      renderAmbientParticles(cfg.theme);
+    }
+
+    function updateStage() {
+      const cfg = getActiveConfig();
+      charBox.innerHTML = getCharacterSVG(cfg, 290, 248);
+      charBox.classList.toggle('skin-gold', cfg.skin === 'gold');
+      charBox.classList.toggle('skin-rainbow', cfg.skin === 'rainbow');
+      greetingText.textContent = cfg.text.trim() || 'С праздником!';
+      greetingText.className = 'font-' + cfg.font;
+      renderStageAuraEffects(cfg);
+
+      // Мини-бейджи надетых улучшений
+      stageBadges.innerHTML = '';
+      const activeIds = [cfg.hat, cfg.face, cfg.neck, cfg.prop, cfg.suit ? 'santa_suit' : 'none', ...cfg.auras]
+        .filter(id => id && id !== 'none' && ITEM_MAP[id]);
+      activeIds.slice(0, 5).forEach(id => {
+        const chip = document.createElement('span');
+        chip.className = 'mini-chip';
+        const lvl = cfg.upgrades[id] || 1;
+        chip.textContent = ITEM_MAP[id].name + (lvl > 1 ? ` · Ур.${lvl}` : '');
+        stageBadges.appendChild(chip);
+      });
+      if (cfg.skin !== 'normal') {
+        const chip = document.createElement('span');
+        chip.className = 'mini-chip';
+        chip.textContent = cfg.skin === 'gold' ? '🥇 Золотой' : '🌈 Радужный';
+        stageBadges.appendChild(chip);
+      }
+    }
+
+    function updateCoinsUI(animate = false) {
+      nyanCoinsEl.textContent = state.coins;
+      if (animate) {
+        coinCounter.classList.remove('coin-bump');
+        void coinCounter.offsetWidth;
+        coinCounter.classList.add('coin-bump');
+      }
+    }
+
+    function showToast(text, cls = '', ms = 3000) {
+      const t = document.createElement('div');
+      t.className = 'toast' + (cls ? ' ' + cls : '');
+      t.textContent = text;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), ms);
+    }
+
+    function spawnConfettiBurst(x, y, count = 16) {
+      const cols = ['#ffd166', '#ff4d6d', '#06d6a0', '#22d3ee', '#a855f7', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        const bit = document.createElement('div');
+        bit.className = 'confetti-bit';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const dist = 38 + Math.random() * 68;
+        bit.style.left = x + 'px';
+        bit.style.top = y + 'px';
+        bit.style.background = cols[i % cols.length];
+        bit.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+        bit.style.setProperty('--dy', Math.sin(angle) * dist - 18 + 'px');
+        document.body.appendChild(bit);
+        setTimeout(() => bit.remove(), 800);
+      }
+    }
+
+    // Реакция при клике по персонажу
+    charBox.addEventListener('click', (e) => {
+      const cfg = getActiveConfig();
+      const ch = CHAR_MAP[cfg.charType] || CHARACTERS[0];
+      charBox.classList.remove('clicked');
+      void charBox.offsetWidth;
+      charBox.classList.add('clicked');
+
+      playTone(ch.pitch, 0.14, 'triangle', 0.08, ch.pitch * 1.25);
+
+      const arenaRect = stageArena.getBoundingClientRect();
+      const bubble = document.createElement('div');
+      bubble.className = 'pet-react-bubble';
+      bubble.textContent = ch.sound;
+      bubble.style.left = (arenaRect.width / 2 + (Math.random() * 44 - 22)) + 'px';
+      bubble.style.top = '48px';
+      stageArena.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 920);
+
+      spawnConfettiBurst(e.clientX || arenaRect.left + arenaRect.width / 2, e.clientY || arenaRect.top + 110, 14);
+    });
+
+    // Взрыв при открытии готовой открытки (?view=1)
+    function playIntroExplosion() {
+      introBoom.innerHTML = '';
+      introBoom.classList.remove('hidden');
+      charBox.classList.add('hidden-for-boom');
+      playBoomIntroSound();
+
+      const flash = document.createElement('div');
+      flash.className = 'boom-flash';
+      introBoom.appendChild(flash);
+
+      const ring = document.createElement('div');
+      ring.className = 'boom-ring';
+      introBoom.appendChild(ring);
+
+      for (let i = 0; i < 8; i++) {
+        const sm = document.createElement('div');
+        sm.className = 'boom-smoke';
+        const ang = (Math.PI * 2 * i) / 8;
+        const dist = 50 + Math.random() * 48;
+        sm.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        sm.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        introBoom.appendChild(sm);
+      }
+
+      const sparkCols = ['#ffd43b', '#ff6b6b', '#ffffff', '#22d3ee', '#f472b6'];
+      for (let i = 0; i < 18; i++) {
+        const sp = document.createElement('div');
+        sp.className = 'boom-spark';
+        const ang = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
+        const dist = 70 + Math.random() * 95;
+        sp.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        sp.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+        sp.style.setProperty('--sc', sparkCols[i % sparkCols.length]);
+        introBoom.appendChild(sp);
+      }
+
+      setTimeout(() => {
+        charBox.classList.remove('hidden-for-boom');
+        charBox.classList.add('pop-in');
+      }, 300);
+
+      setTimeout(() => {
+        introBoom.classList.add('hidden');
+        introBoom.innerHTML = '';
+        charBox.classList.remove('pop-in');
+      }, 1100);
+    }
+
+    // Генерация и копирование ссылок (с fallback)
+    function getBaseUrl() { return window.location.href.split('?')[0].split('#')[0]; }
+    function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      return new Promise((resolve, reject) => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          ta.remove();
+          ok ? resolve() : reject();
+        } catch (err) { reject(err); }
+      });
+    }
+
+    function buildShareUrl() {
+      const q = new URLSearchParams({
+        view: '1',
+        char: state.charType,
+        color: state.charColor.replace('#', ''),
+        theme: state.theme,
+        font: state.font,
+        text: state.text.trim()
+      });
+      if (state.useCustomBg) {
+        q.set('bg1', state.bg1.replace('#', ''));
+        q.set('bg2', state.bg2.replace('#', ''));
+      }
+      if (state.skin !== 'normal') q.set('skin', state.skin);
+      if (state.hat !== 'none') q.set('hat', state.hat);
+      if (state.face !== 'none') q.set('face', state.face);
+      if (state.neck !== 'none') q.set('neck', state.neck);
+      if (state.prop !== 'none') q.set('prop', state.prop);
+      if (state.suit) q.set('suit', '1');
+      if (state.auras.length) q.set('auras', state.auras.join(','));
+      if (state.hat === 'cap') q.set('cc', state.capColor.replace('#', ''));
+      if (state.neck === 'scarf') q.set('sc', state.scarfColor.replace('#', ''));
+      if (state.hat === 'earmuffs') q.set('ec', state.earmuffsColor.replace('#', ''));
+      const upPairs = Object.entries(state.upgrades).filter(([, lvl]) => lvl > 1).map(([id, lvl]) => `${id}:${lvl}`);
+      if (upPairs.length) q.set('up', upPairs.join(','));
+      return `${getBaseUrl()}?${q.toString()}`;
+    }
+
+    // Рендер вкладок правой панели
+    function renderTabs() {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
+      tabContent.innerHTML = '';
+
+      if (activeTab === 'chars') {
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = 'Выбери персонажа';
+        tabContent.appendChild(lbl);
+
+        const grid = document.createElement('div');
+        grid.className = 'card-grid';
+        CHARACTERS.forEach(ch => {
+          const owned = state.ownedChars.includes(ch.id);
+          const selected = state.charType === ch.id;
+          const card = document.createElement('div');
+          card.className = `item-card rarity-${ch.rarity}` + (selected ? ' selected' : '');
+          card.innerHTML = `
+            <span class="rarity-tag ${ch.rarity}">${RARITY_LABEL[ch.rarity]}</span>
+            <div class="char-thumb">${getCharacterSVG({ charType: ch.id, charColor: selected ? state.charColor : ch.defaultColor, hat: 'none', face: 'none', neck: 'none', prop: 'none', suit: false, upgrades: {} }, 86, 74)}</div>
+            <div class="card-name">${ch.name}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card-btn' + (selected ? ' equipped' : owned ? '' : ' alt');
+          if (owned) {
+            btn.textContent = selected ? '✓ Выбран' : 'Выбрать';
+            btn.addEventListener('click', () => {
+              state.charType = ch.id;
+              state.charColor = ch.defaultColor;
+              saveState();
+              updateStage();
+              renderTabs();
+            });
+          } else {
+            btn.innerHTML = `Купить ${ch.price} <span class="coin-icon">${getCoinSVG(14)}</span>`;
+            btn.disabled = state.coins < ch.price;
+            btn.addEventListener('click', (e) => {
+              if (state.coins < ch.price) return;
+              state.coins -= ch.price;
+              state.ownedChars.push(ch.id);
+              state.charType = ch.id;
+              state.charColor = ch.defaultColor;
+              saveState();
+              updateCoinsUI(true);
+              updateStage();
+              spawnConfettiBurst(e.clientX, e.clientY, 16);
+              playTone(620, 0.14, 'triangle', 0.08, 920);
+              renderTabs();
+            });
+          }
+          card.appendChild(btn);
+          grid.appendChild(card);
+        });
+        tabContent.appendChild(grid);
+
+        const colRow = document.createElement('div');
+        colRow.className = 'form-row';
+        colRow.innerHTML = `<span>Цвет персонажа:</span>`;
+        const colInp = document.createElement('input');
+        colInp.type = 'color';
+        colInp.value = state.charColor;
+        colInp.addEventListener('input', () => {
+          state.charColor = sanitizeHex(colInp.value, '#b5653d');
+          saveState();
+          updateStage();
+        });
+        colRow.appendChild(colInp);
+        tabContent.appendChild(colRow);
+        return;
+      }
+
+      if (activeTab === 'wardrobe') {
+        const ownedItems = SHOP_ITEMS.filter(i => state.owned.includes(i.id));
+        if (!ownedItems.length) {
+          const empty = document.createElement('div');
+          empty.className = 'list-row';
+          empty.innerHTML = `<div class="list-info"><div class="card-name">Гардероб пока пуст</div><div class="card-meta">Лови нян-котов и покупай украшения во вкладке «Магазин»!</div></div>`;
+          tabContent.appendChild(empty);
+          return;
+        }
+
+        const groups = [
+          { title: 'Скины персонажа', items: ownedItems.filter(i => i.slot === 'skin') },
+          { title: 'Голова', items: ownedItems.filter(i => i.slot === 'hat') },
+          { title: 'Лицо', items: ownedItems.filter(i => i.slot === 'face') },
+          { title: 'Шея, тело и рядом', items: ownedItems.filter(i => ['neck', 'suit', 'prop'].includes(i.slot)) },
+          { title: 'Эффекты и ауры', items: ownedItems.filter(i => i.slot === 'aura') }
+        ];
+
+        groups.forEach(g => {
+          if (!g.items.length) return;
+          const lbl = document.createElement('div');
+          lbl.className = 'section-label';
+          lbl.textContent = g.title;
+          tabContent.appendChild(lbl);
+
+          g.items.forEach(item => {
+            const isEquipped =
+              item.slot === 'skin' ? state.skin === item.skinVal :
+              item.slot === 'hat' ? state.hat === item.id :
+              item.slot === 'face' ? state.face === item.id :
+              item.slot === 'neck' ? state.neck === item.id :
+              item.slot === 'prop' ? state.prop === item.id :
+              item.slot === 'suit' ? state.suit :
+              state.auras.includes(item.id);
+
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            const lvl = state.upgrades[item.id] || 1;
+            row.innerHTML = `
+              <div class="item-thumb">${getItemPreviewSVG(item)}</div>
+              <div class="list-info">
+                <div class="card-name">${item.name}${item.slot !== 'skin' ? ` <span style="opacity:.7;font-size:11px">Ур.${lvl}</span>` : ''}</div>
+                <div class="card-meta">${RARITY_LABEL[item.rarity]}</div>
+              </div>
+            `;
+            if (item.colorKey) {
+              const cp = document.createElement('input');
+              cp.type = 'color';
+              cp.value = state[item.colorKey];
+              cp.title = 'Цвет';
+              cp.style.cssText = 'width:30px;height:26px;border:none;background:transparent;cursor:pointer;';
+              cp.addEventListener('input', () => {
+                state[item.colorKey] = sanitizeHex(cp.value, '#1a1a1a');
+                saveState();
+                updateStage();
+              });
+              row.appendChild(cp);
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'card-btn ' + (isEquipped ? 'equipped' : 'alt');
+            btn.style.width = '82px';
+            btn.textContent = isEquipped ? 'Снять' : 'Надеть';
+            btn.addEventListener('click', () => {
+              if (item.slot === 'skin') state.skin = isEquipped ? 'normal' : item.skinVal;
+              else if (item.slot === 'hat') state.hat = isEquipped ? 'none' : item.id;
+              else if (item.slot === 'face') state.face = isEquipped ? 'none' : item.id;
+              else if (item.slot === 'neck') state.neck = isEquipped ? 'none' : item.id;
+              else if (item.slot === 'prop') state.prop = isEquipped ? 'none' : item.id;
+              else if (item.slot === 'suit') state.suit = !state.suit;
+              else if (item.slot === 'aura') {
+                state.auras = isEquipped ? state.auras.filter(a => a !== item.id) : [...state.auras, item.id];
+              }
+              saveState();
+              updateStage();
+              renderTabs();
+            });
+            row.appendChild(btn);
+            tabContent.appendChild(row);
+          });
+        });
+        return;
+      }
+
+      if (activeTab === 'shop') {
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = 'Украшения, эффекты и секреты';
+        tabContent.appendChild(lbl);
+
+        const grid = document.createElement('div');
+        grid.className = 'card-grid';
+        SHOP_ITEMS.forEach(item => {
+          const owned = state.owned.includes(item.id);
+          const card = document.createElement('div');
+          card.className = `item-card rarity-${item.rarity}`;
+          card.innerHTML = `
+            <span class="rarity-tag ${item.rarity}">${RARITY_LABEL[item.rarity]}</span>
+            <div class="item-thumb">${getItemPreviewSVG(item)}</div>
+            <div class="card-name">${item.name}</div>
+            <div class="card-meta">${item.desc}</div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          if (owned) {
+            btn.className = 'card-btn equipped';
+            btn.textContent = '✓ Куплено';
+            btn.addEventListener('click', () => { activeTab = 'wardrobe'; renderTabs(); });
+          } else {
+            btn.className = 'card-btn';
+            btn.disabled = state.coins < item.price;
+            btn.innerHTML = `${item.price} <span class="coin-icon">${getCoinSVG(14)}</span>`;
+            btn.addEventListener('click', (e) => {
+              if (state.coins < item.price) return;
+              state.coins -= item.price;
+              state.owned.push(item.id);
+              if (item.slot !== 'skin') state.upgrades[item.id] = 1;
+              // Сразу надеваем купленное
+              if (item.slot === 'skin') state.skin = item.skinVal;
+              else if (item.slot === 'hat') state.hat = item.id;
+              else if (item.slot === 'face') state.face = item.id;
+              else if (item.slot === 'neck') state.neck = item.id;
+              else if (item.slot === 'prop') state.prop = item.id;
+              else if (item.slot === 'suit') state.suit = true;
+              else if (item.slot === 'aura' && !state.auras.includes(item.id)) state.auras.push(item.id);
+              saveState();
+              updateCoinsUI(true);
+              updateStage();
+              spawnConfettiBurst(e.clientX, e.clientY, 18);
+              playTone(680, 0.14, 'triangle', 0.08, 1020);
+              checkQuests();
+              renderTabs();
+            });
+          }
+          card.appendChild(btn);
+          grid.appendChild(card);
+        });
+        tabContent.appendChild(grid);
+        return;
+      }
+
+      if (activeTab === 'upgrade') {
+        const upgradeable = SHOP_ITEMS.filter(i => state.owned.includes(i.id) && i.upgCosts.length > 0);
+        if (!upgradeable.length) {
+          const empty = document.createElement('div');
+          empty.className = 'list-row';
+          empty.innerHTML = `<div class="list-info"><div class="card-name">Нет вещей для прокачки</div><div class="card-meta">Сначала купи любое украшение или эффект в «Магазине».</div></div>`;
+          tabContent.appendChild(empty);
+          return;
+        }
+
+        const lbl = document.createElement('div');
+        lbl.className = 'section-label';
+        lbl.textContent = 'Прокачка до 3 уровня';
+        tabContent.appendChild(lbl);
+
+        upgradeable.forEach(item => {
+          const lvl = Math.max(1, Math.min(3, state.upgrades[item.id] || 1));
+          const isMax = lvl >= 3;
+          const nextCost = isMax ? 0 : item.upgCosts[lvl - 1];
+          const pct = Math.round((lvl / 3) * 100);
+
+          const row = document.createElement('div');
+          row.className = 'list-row';
+          row.innerHTML = `
+            <div class="item-thumb">${getItemPreviewSVG(item)}</div>
+            <div class="list-info">
+              <div class="card-name">${item.name} · Ур. ${lvl}/3</div>
+              <div class="upg-bar"><div class="upg-fill" style="width:${pct}%"></div></div>
+              <div class="card-meta">${isMax ? 'Максимум сияния!' : item.desc}</div>
+            </div>
+          `;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'card-btn' + (isMax ? ' equipped' : '');
+          btn.style.width = '90px';
+          if (isMax) {
+            btn.textContent = 'MAX';
+            btn.disabled = true;
+          } else {
+            btn.disabled = state.coins < nextCost;
+            btn.innerHTML = `▲ ${nextCost} <span class="coin-icon">${getCoinSVG(13)}</span>`;
+            btn.addEventListener('click', (e) => {
+              if (state.coins < nextCost) return;
+              state.coins -= nextCost;
+              state.upgrades[item.id] = lvl + 1;
+              saveState();
+              updateCoinsUI(true);
+              updateStage();
+              spawnConfettiBurst(e.clientX, e.clientY, 20);
+              playTone(580, 0.12, 'triangle', 0.08, 880);
+              setTimeout(() => playTone(880, 0.16, 'triangle', 0.08, 1240), 90);
+              showToast(`✨ ${item.name} улучшен до Ур.${lvl + 1}!`);
+              checkQuests();
+              renderTabs();
+            });
+          }
+          row.appendChild(btn);
+          tabContent.appendChild(row);
+        });
+        return;
+      }
+
+      // Вкладка "Текст и ссылка"
+      const tplLbl = document.createElement('div');
+      tplLbl.className = 'section-label';
+      tplLbl.textContent = 'Быстрые шаблоны открыток';
+      tabContent.appendChild(tplLbl);
+
+      const CARD_TEMPLATES = [
+        {
+          id: 'just_because',
+          label: '☀️ Просто так',
+          theme: 'cozy',
+          useCustomBg: false,
+          auras: ['sparkles'],
+          texts: [
+            'Держи просто так, для хорошего настроения!',
+            'Пусть этот день будет классным',
+            'Улыбнись, ты молодец'
+          ]
+        },
+        {
+          id: 'love',
+          label: '💖 Для любви',
+          theme: 'cyber',
+          useCustomBg: true,
+          bg1: '#ff4d6d',
+          bg2: '#5a189a',
+          auras: ['hearts'],
+          face: 'heart_glasses',
+          hat: 'halo',
+          texts: [
+            'Ты самый лучший человек',
+            'Люблю тебя',
+            'Спасибо, что ты рядом'
+          ]
+        },
+        {
+          id: 'fun',
+          label: '😎 Для прикола',
+          theme: 'cyber',
+          useCustomBg: false,
+          face: 'pixel_glasses',
+          neck: 'gold_chain',
+          texts: [
+            'Ты выиграл ничего',
+            'Сочувствую, ты опять проснулся',
+            'Официально признан легендой'
+          ]
+        },
+        {
+          id: 'friend',
+          label: '🤝 Для друга',
+          theme: 'newyear',
+          useCustomBg: false,
+          hat: 'cap',
+          altHat: 'earmuffs',
+          texts: [
+            'Бро, держи респект',
+            'Спасибо, что ты есть',
+            'На связи, легенда'
+          ]
+        }
+      ];
+
+      const tplGrid = document.createElement('div');
+      tplGrid.className = 'card-grid';
+      CARD_TEMPLATES.forEach(tpl => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'card-btn alt';
+        b.style.padding = '9px 8px';
+        b.textContent = tpl.label;
+        b.addEventListener('click', () => {
+          const pickedText = tpl.texts[Math.floor(Math.random() * tpl.texts.length)];
+          state.text = pickedText;
+          state.theme = tpl.theme;
+          state.useCustomBg = Boolean(tpl.useCustomBg);
+          if (tpl.useCustomBg) {
+            state.bg1 = tpl.bg1;
+            state.bg2 = tpl.bg2;
+          }
+          // Надеваем только те аксессуары и эффекты, которые уже куплены
+          const applied = [];
+          if (tpl.face && state.owned.includes(tpl.face)) {
+            state.face = tpl.face;
+            applied.push(ITEM_MAP[tpl.face].name);
+          }
+          if (tpl.hat && state.owned.includes(tpl.hat)) {
+            state.hat = tpl.hat;
+            applied.push(ITEM_MAP[tpl.hat].name);
+          } else if (tpl.altHat && state.owned.includes(tpl.altHat)) {
+            state.hat = tpl.altHat;
+            applied.push(ITEM_MAP[tpl.altHat].name);
+          }
+          if (tpl.neck && state.owned.includes(tpl.neck)) {
+            state.neck = tpl.neck;
+            applied.push(ITEM_MAP[tpl.neck].name);
+          }
+          if (Array.isArray(tpl.auras)) {
+            tpl.auras.forEach(aId => {
+              if (state.owned.includes(aId) && !state.auras.includes(aId)) {
+                state.auras.push(aId);
+                applied.push(ITEM_MAP[aId].name);
+              }
+            });
+          }
+          themeSelect.value = state.theme;
+          saveState();
+          applyThemeAndBg(getActiveConfig());
+          updateStage();
+          playTone(580, 0.1, 'triangle', 0.06, 820);
+          showToast(applied.length ? `Шаблон применён (+${applied.join(', ')})` : 'Шаблон применён!');
+          renderTabs();
+        });
+        tplGrid.appendChild(b);
+      });
+      tabContent.appendChild(tplGrid);
+
+      const lbl = document.createElement('div');
+      lbl.className = 'section-label';
+      lbl.textContent = 'Оформление открытки';
+      tabContent.appendChild(lbl);
+
+      const textRow = document.createElement('div');
+      textRow.className = 'form-row';
+      textRow.innerHTML = '<span>Текст:</span>';
+      const textInp = document.createElement('input');
+      textInp.type = 'text';
+      textInp.maxLength = 80;
+      textInp.value = state.text;
+      textInp.addEventListener('input', () => {
+        state.text = textInp.value;
+        saveState();
+        updateStage();
+      });
+      textRow.appendChild(textInp);
+      tabContent.appendChild(textRow);
+
+      const fontRow = document.createElement('div');
+      fontRow.className = 'form-row';
+      fontRow.innerHTML = '<span>Шрифт:</span>';
+      const fontSel = document.createElement('select');
+      [['sans', 'Обычный'], ['rounded', 'Округлый'], ['comic', 'Весёлый'], ['serif', 'Классический'], ['mono', 'Печатный']].forEach(([v, n]) => {
+        const o = document.createElement('option');
+        o.value = v; o.textContent = n;
+        if (state.font === v) o.selected = true;
+        fontSel.appendChild(o);
+      });
+      fontSel.addEventListener('change', () => {
+        state.font = fontSel.value;
+        saveState();
+        updateStage();
+      });
+      fontRow.appendChild(fontSel);
+      tabContent.appendChild(fontRow);
+
+      const bgToggleRow = document.createElement('div');
+      bgToggleRow.className = 'form-row';
+      bgToggleRow.innerHTML = '<span>Свой градиент фона:</span>';
+      const bgChk = document.createElement('input');
+      bgChk.type = 'checkbox';
+      bgChk.checked = state.useCustomBg;
+      bgChk.addEventListener('change', () => {
+        state.useCustomBg = bgChk.checked;
+        saveState();
+        applyThemeAndBg(getActiveConfig());
+        renderTabs();
+      });
+      bgToggleRow.appendChild(bgChk);
+      tabContent.appendChild(bgToggleRow);
+
+      if (state.useCustomBg) {
+        const bgRow = document.createElement('div');
+        bgRow.className = 'form-row';
+        bgRow.innerHTML = '<span>Цвета фона:</span>';
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;gap:8px;';
+        const b1 = document.createElement('input'); b1.type = 'color'; b1.value = state.bg1;
+        const b2 = document.createElement('input'); b2.type = 'color'; b2.value = state.bg2;
+        const onBg = () => {
+          state.bg1 = sanitizeHex(b1.value, '#ff4d6d');
+          state.bg2 = sanitizeHex(b2.value, '#5a189a');
+          saveState();
+          applyThemeAndBg(getActiveConfig());
+        };
+        b1.addEventListener('input', onBg);
+        b2.addEventListener('input', onBg);
+        wrap.appendChild(b1); wrap.appendChild(b2);
+        bgRow.appendChild(wrap);
+        tabContent.appendChild(bgRow);
+      }
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'primary-btn';
+      shareBtn.textContent = '🔗 Создать и скопировать ссылку';
+      const linkBox = document.createElement('div');
+      linkBox.id = 'link-result';
+      linkBox.textContent = 'Здесь появится готовая ссылка с персонажем, вещами и их уровнями!';
+
+      shareBtn.addEventListener('click', () => {
+        const url = buildShareUrl();
+        linkBox.textContent = url;
+        copyText(url)
+          .then(() => {
+            shareBtn.textContent = '✓ Ссылка скопирована!';
+            playTone(660, 0.1, 'triangle', 0.06, 880);
+            setTimeout(() => shareBtn.textContent = '🔗 Создать и скопировать ссылку', 2200);
+          })
+          .catch(() => {
+            shareBtn.textContent = 'Ссылка готова ниже';
+            setTimeout(() => shareBtn.textContent = '🔗 Создать и скопировать ссылку', 2200);
+          });
+      });
+
+      tabContent.appendChild(shareBtn);
+      tabContent.appendChild(linkBox);
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        renderTabs();
+      });
+    });
+
+    // Квесты
+    let notifiedQuests = new Set(QUESTS.filter(q => !state.claimedQuests.includes(q.id) && q.getValue(state) >= q.target).map(q => q.id));
+
+    function updateQuestsBadge() {
+      const ready = QUESTS.filter(q => !state.claimedQuests.includes(q.id) && q.getValue(state) >= q.target).length;
+      questsBadge.textContent = ready;
+      questsBadge.classList.toggle('hidden', ready === 0);
+    }
+
+    function checkQuests() {
+      let any = false;
+      QUESTS.forEach(q => {
+        if (state.claimedQuests.includes(q.id)) return;
+        if (q.getValue(state) >= q.target && !notifiedQuests.has(q.id)) {
+          notifiedQuests.add(q.id);
+          any = true;
+        }
+      });
+      if (any) showToast('🎯 Задание выполнено! Открой «Задания»');
+      updateQuestsBadge();
+      if (!questsModal.classList.contains('hidden')) renderQuests();
+    }
+
+    function renderQuests() {
+      questsSummary.textContent = `${state.claimedQuests.length} / ${QUESTS.length}`;
+      questsList.innerHTML = '';
+      QUESTS.forEach(q => {
+        const val = Math.min(q.target, q.getValue(state));
+        const claimed = state.claimedQuests.includes(q.id);
+        const ready = !claimed && val >= q.target;
+        const pct = Math.round((val / q.target) * 100);
+        const row = document.createElement('div');
+        row.className = 'list-row';
+        row.innerHTML = `
+          <div class="list-info">
+            <div class="card-name">${q.title}</div>
+            <div class="card-meta">${q.desc}</div>
+            <div class="upg-bar"><div class="upg-fill" style="width:${pct}%"></div></div>
+            <div class="card-meta">${val} / ${q.target}</div>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card-btn ' + (claimed ? 'alt' : ready ? 'equipped' : '');
+        btn.style.width = '88px';
+        if (claimed) { btn.textContent = '✓ Взято'; btn.disabled = true; }
+        else {
+          btn.disabled = !ready;
+          btn.innerHTML = `${ready ? '+' : ''}${q.reward} <span class="coin-icon">${getCoinSVG(13)}</span>`;
+          if (ready) {
+            btn.addEventListener('click', (e) => {
+              state.claimedQuests.push(q.id);
+              state.coins += q.reward;
+              saveState();
+              updateCoinsUI(true);
+              updateQuestsBadge();
+              renderQuests();
+              spawnConfettiBurst(e.clientX, e.clientY, 16);
+              playTone(680, 0.14, 'triangle', 0.08, 1020);
+              if (activeTab === 'shop' || activeTab === 'upgrade' || activeTab === 'chars') renderTabs();
+            });
+          }
+        }
+        row.appendChild(btn);
+        questsList.appendChild(row);
+      });
+    }
+
+    questsBtn.addEventListener('click', () => { renderQuests(); questsModal.classList.remove('hidden'); });
+    closeQuestsBtn.addEventListener('click', () => questsModal.classList.add('hidden'));
+    questsModal.addEventListener('click', (e) => { if (e.target === questsModal) questsModal.classList.add('hidden'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') questsModal.classList.add('hidden'); });
+
+    // HUD: звук и тема
+    function syncSoundBtn() { soundBtn.textContent = state.sound ? '🔊' : '🔇'; }
+    soundBtn.addEventListener('click', () => {
+      state.sound = !state.sound;
+      saveState();
+      syncSoundBtn();
+      if (state.sound) playTone(560, 0.09, 'sine', 0.06, 720);
+    });
+
+    themeSelect.addEventListener('change', () => {
+      state.theme = themeSelect.value;
+      state.useCustomBg = false;
+      saveState();
+      applyThemeAndBg(getActiveConfig());
+      if (activeTab === 'share') renderTabs();
+    });
+
+    makeOwnBtn.addEventListener('click', () => { window.location.href = getBaseUrl(); });
+
+    // Инициализация страницы
+    const initCfg = getActiveConfig();
+    themeSelect.value = initCfg.theme;
+    applyThemeAndBg(initCfg);
+    syncSoundBtn();
+    updateCoinsUI();
+    updateQuestsBadge();
+    updateStage();
+
+    if (isViewMode) {
+      appShell.classList.add('view-mode');
+      builderPanel.classList.add('hidden');
+      makeOwnBtn.classList.remove('hidden');
+      pageTitle.textContent = 'Тебе открытка!';
+      stageSub.textContent = 'Нажми на персонажа — он порадуется!';
+      playIntroExplosion();
+    } else {
+      renderTabs();
+    }
+
+    // SVG летающих нян-котов
+    const nyanSVG = `<svg viewBox="0 0 110 46" width="110" height="46">
+      <rect x="0" y="10" width="42" height="4" fill="#ff0000"/><rect x="0" y="14" width="42" height="4" fill="#ff9900"/>
+      <rect x="0" y="18" width="42" height="4" fill="#ffff00"/><rect x="0" y="22" width="42" height="4" fill="#33ff00"/>
+      <rect x="0" y="26" width="42" height="4" fill="#0099ff"/><rect x="0" y="30" width="42" height="4" fill="#6633ff"/>
+      <rect x="38" y="8" width="40" height="28" rx="4" fill="#ffcc99" stroke="#111" stroke-width="3"/>
+      <rect x="43" y="13" width="30" height="18" rx="2" fill="#ff99ff"/>
+      <circle cx="50" cy="18" r="1.6" fill="#ff3399"/><circle cx="62" cy="25" r="1.6" fill="#ff3399"/>
+      <polygon points="72,14 76,6 82,14" fill="#999" stroke="#111" stroke-width="2.5"/>
+      <polygon points="88,14 94,6 96,14" fill="#999" stroke="#111" stroke-width="2.5"/>
+      <rect x="70" y="14" width="28" height="20" rx="5" fill="#999" stroke="#111" stroke-width="3"/>
+      <rect x="76" y="20" width="3" height="3" fill="#111"/><rect x="89" y="20" width="3" height="3" fill="#111"/>
+      <rect x="73" y="25" width="4" height="3" fill="#ff9999"/><rect x="91" y="25" width="4" height="3" fill="#ff9999"/>
+    </svg>`;
+
+    const goldenNyanSVG = `<svg viewBox="0 0 132 56" width="132" height="56">
+      <rect x="0" y="14" width="52" height="5" fill="#fff6b3"/><rect x="0" y="19" width="52" height="5" fill="#ffe047"/>
+      <rect x="0" y="24" width="52" height="5" fill="#ffb703"/><rect x="0" y="29" width="52" height="5" fill="#f59f00"/>
+      <rect x="48" y="13" width="44" height="30" rx="5" fill="#ffd43b" stroke="#7a4900" stroke-width="3"/>
+      <rect x="53" y="18" width="34" height="20" rx="2.5" fill="#fff3bf"/>
+      <polygon points="86,19 91,10 98,19" fill="#ffd43b" stroke="#7a4900" stroke-width="2.5"/>
+      <polygon points="105,19 111,10 115,19" fill="#ffd43b" stroke="#7a4900" stroke-width="2.5"/>
+      <polygon points="94,19 95,11 100,15 103,9 106,15 110,11 111,19" fill="#ffe066" stroke="#7a4900" stroke-width="1.8"/>
+      <rect x="84" y="19" width="32" height="22" rx="6" fill="#ffd43b" stroke="#7a4900" stroke-width="3"/>
+      <rect x="91" y="26" width="3.5" height="3.5" fill="#4a2800"/><rect x="106" y="26" width="3.5" height="3.5" fill="#4a2800"/>
+      <rect x="87" y="32" width="5" height="3.5" fill="#ff8787"/><rect x="108" y="32" width="5" height="3.5" fill="#ff8787"/>
+    </svg>`;
+
+    const fastNyanSVG = `<svg viewBox="0 0 112 46" width="78" height="32">
+      <rect x="0" y="13" width="44" height="5" fill="#00f5d4"/><rect x="0" y="18" width="44" height="5" fill="#00bbf9"/>
+      <rect x="0" y="23" width="44" height="5" fill="#9b5de5"/><rect x="0" y="28" width="44" height="5" fill="#f15bb5"/>
+      <rect x="40" y="10" width="38" height="26" rx="4" fill="#c8f7ff" stroke="#0c2d48" stroke-width="3"/>
+      <rect x="45" y="15" width="28" height="16" rx="2" fill="#ff70a6"/>
+      <polygon points="73,14 78,6 84,14" fill="#72efdd" stroke="#0c2d48" stroke-width="2.5"/>
+      <polygon points="89,14 95,6 98,14" fill="#72efdd" stroke="#0c2d48" stroke-width="2.5"/>
+      <rect x="71" y="14" width="29" height="20" rx="5" fill="#72efdd" stroke="#0c2d48" stroke-width="3"/>
+      <circle cx="79" cy="22" r="2.4" fill="#0c2d48"/><circle cx="91" cy="22" r="2.4" fill="#0c2d48"/>
+    </svg>`;
+
+    const bombNyanSVG = `<svg viewBox="0 0 116 62" width="114" height="60">
+      <rect x="0" y="27" width="42" height="5" fill="#52525b"/><rect x="0" y="32" width="42" height="5" fill="#991b1b"/>
+      <rect x="0" y="37" width="42" height="5" fill="#27272a"/><rect x="0" y="42" width="42" height="5" fill="#dc2626"/>
+      <path d="M62 11 C64 5 70 4 74 7" stroke="#b08968" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M75 1 L76.6 5.2 L81 6.5 L76.6 7.8 L75 12 L73.4 7.8 L69 6.5 L73.4 5.2 Z" fill="#ffd43b"/>
+      <circle cx="61.5" cy="22" r="10.5" fill="#18181b" stroke="#000" stroke-width="2.6"/>
+      <rect x="40" y="24" width="42" height="28" rx="4" fill="#232329" stroke="#050507" stroke-width="3"/>
+      <rect x="45" y="29" width="32" height="18" rx="2" fill="#3a161c"/>
+      <rect x="49" y="24" width="4" height="28" fill="#dc2626"/><rect x="70" y="24" width="4" height="28" fill="#dc2626"/>
+      <polygon points="75,30 79,21 85,30" fill="#1f1f24" stroke="#050507" stroke-width="2.5"/>
+      <polygon points="91,30 97,21 100,30" fill="#1f1f24" stroke="#050507" stroke-width="2.5"/>
+      <rect x="73" y="30" width="29" height="20" rx="5" fill="#1f1f24" stroke="#050507" stroke-width="3"/>
+      <rect x="79" y="36" width="4" height="3.5" fill="#ff2a4b"/><rect x="92" y="36" width="4" height="3.5" fill="#ff2a4b"/>
+      <path d="M83 44 Q87.5 41 92 44" stroke="#f87171" stroke-width="1.8" fill="none"/>
+    </svg>`;
+
+    function spawnCoinPopup(x, y, amount, kind = 'normal') {
+      const pop = document.createElement('div');
+      pop.className = 'coin-pop' + (kind !== 'normal' ? ' ' + kind : '');
+      pop.innerHTML = `${amount >= 0 ? '+' : ''}${amount} <span class="coin-icon">${getCoinSVG(kind === 'golden' ? 26 : 20)}</span>`;
+      pop.style.left = Math.max(44, Math.min(window.innerWidth - 44, x)) + 'px';
+      pop.style.top = Math.max(44, Math.min(window.innerHeight - 44, y)) + 'px';
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), kind === 'golden' ? 1050 : 800);
+    }
+
+    function spawnBombBoom(x, y) {
+      const b = document.createElement('div');
+      b.className = 'bomb-boom';
+      b.style.left = x + 'px';
+      b.style.top = y + 'px';
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 460);
+    }
+
+    // Стабильный спавн без дублирования таймеров (макс. 2–3 обычных кота на экране)
+    let activeRegularCats = 0;
+    let regularTimerId = null;
+    let goldenTimerId = null;
+    let goldenTickId = null;
+    let nextGoldenAt = Date.now() + GOLDEN_INTERVAL_MS;
+
+    function spawnNyan(kind = 'normal') {
+      const isGolden = kind === 'golden';
+      if (!isGolden && activeRegularCats >= MAX_REGULAR_CATS) return;
+
+      const cat = document.createElement('div');
+      const fromRight = Math.random() < 0.5;
+      cat.className = 'nyan-fly' + (kind !== 'normal' ? ' ' + kind : '') + (fromRight ? ' from-right' : '');
+
+      let reward = 1;
+      let dur = 4.2 + Math.random() * 2.8;
+      let topVh = 14 + Math.random() * 72;
+
+      if (isGolden) {
+        cat.innerHTML = goldenNyanSVG;
+        reward = 10; dur = 5.6 + Math.random() * 1.6; topVh = 20 + Math.random() * 52;
+        showToast('✨ Летит Золотой Нян-кот! (+10)', '', 3400);
+      } else if (kind === 'fast') {
+        cat.innerHTML = fastNyanSVG;
+        reward = 3; dur = 2.1 + Math.random() * 0.9;
+      } else if (kind === 'bomb') {
+        cat.innerHTML = bombNyanSVG;
+        reward = -2; dur = 3.8 + Math.random() * 2.2;
+      } else {
+        cat.innerHTML = nyanSVG;
+      }
+
+      cat.style.top = topVh + 'vh';
+      cat.style.animationDuration = dur + 's';
+      if (!isGolden) activeRegularCats += 1;
+
+      let removed = false;
+      function cleanup() {
+        if (removed) return;
+        removed = true;
+        if (!isGolden) activeRegularCats = Math.max(0, activeRegularCats - 1);
+        cat.remove();
+      }
+
+      let caught = false;
+      function catchCat(e) {
+        if (caught) return;
+        caught = true;
+        const pt = e.touches && e.touches[0] ? e.touches[0] : e;
+        const r = cat.getBoundingClientRect();
+        const x = Number.isFinite(pt.clientX) ? pt.clientX : r.left + r.width / 2;
+        const y = Number.isFinite(pt.clientY) ? pt.clientY : r.top + r.height / 2;
+
+        playCatchSound(kind);
+
+        if (kind === 'bomb') {
+          state.coins = Math.max(0, state.coins - 2);
+          state.stats.safeStreak = 0;
+          coinCounter.classList.remove('coin-shake');
+          void coinCounter.offsetWidth;
+          coinCounter.classList.add('coin-shake');
+          spawnBombBoom(x, y);
+          spawnCoinPopup(x, y, -2, 'bomb');
+          saveState();
+          updateCoinsUI(false);
+        } else {
+          state.coins += reward;
+          state.stats.totalCaught += 1;
+          state.stats.safeStreak += 1;
+          if (state.stats.safeStreak > state.stats.bestSafeStreak) state.stats.bestSafeStreak = state.stats.safeStreak;
+          if (kind === 'fast') state.stats.fastCaught += 1;
+          if (kind === 'golden') state.stats.goldenCaught += 1;
+          saveState();
+          updateCoinsUI(true);
+          spawnCoinPopup(x, y, reward, kind);
+          checkQuests();
+        }
+        if (['shop', 'upgrade', 'chars'].includes(activeTab) && !isViewMode) renderTabs();
+        cleanup();
+      }
+
+      cat.addEventListener('mouseenter', catchCat);
+      cat.addEventListener('click', catchCat);
+      cat.addEventListener('touchstart', catchCat, { passive: true });
+      cat.addEventListener('animationend', cleanup);
+      document.body.appendChild(cat);
+    }
+
+    function scheduleRegularNyan() {
+      if (regularTimerId) clearTimeout(regularTimerId);
+      const delay = 3000 + Math.random() * 3000; // строго 3–6 секунд
+      regularTimerId = setTimeout(() => {
+        if (activeRegularCats < MAX_REGULAR_CATS) {
+          const r = Math.random();
+          if (r < 0.22) spawnNyan('fast');
+          else if (r < 0.38) spawnNyan('bomb');
+          else spawnNyan('normal');
+        }
+        scheduleRegularNyan();
+      }, delay);
+    }
+    scheduleRegularNyan();
+
+    function updateGoldenTimer() {
+      const sec = Math.ceil(Math.max(0, nextGoldenAt - Date.now()) / 1000);
+      goldenTimerEl.textContent = `Золотой кот через ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    if (goldenTimerId) clearInterval(goldenTimerId);
+    goldenTimerId = setInterval(() => {
+      spawnNyan('golden');
+      nextGoldenAt = Date.now() + GOLDEN_INTERVAL_MS;
+      updateGoldenTimer();
+    }, GOLDEN_INTERVAL_MS);
+
+    if (goldenTickId) clearInterval(goldenTickId);
+    goldenTickId = setInterval(updateGoldenTimer, 1000);
+    updateGoldenTimer();
+  </script>
+</body>
+</html>
